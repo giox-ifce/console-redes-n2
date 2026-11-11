@@ -1,0 +1,12 @@
+{% extends 'servicos/base.html' %}
+{% block conteudo %}
+<h1>Logs técnicos</h1>
+<form method="get">
+ Serviço <select name="servico">{% for s in servicos %}<option value="{{ s }}" {% if s == servico %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+ Linhas <input type="number" name="n" value="{{ n }}" min="10" max="200">
+ Filtro <input name="q" value="{{ q }}" maxlength="50">
+ <button>Consultar</button>
+</form>
+{% if erro %}<div class="aviso" role="alert">{{ erro }}</div>{% endif %}
+{% if linhas %}<pre style="background:#fff;padding:1rem;overflow:auto;max-height:60vh;font-size:.8rem">{{ linhas }}</pre>{% endif %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'servicos/base.html' %}
+{% block conteudo %}
+<h1>E-mail</h1>
+<form method="get">Conta:
+ <select name="conta" onchange="this.form.submit()">
+  {% for c in contas %}<option {% if c == conta %}selected{% endif %}>{{ c }}</option>{% endfor %}
+ </select><input type="hidden" name="pasta" value="{{ pasta }}">
+</form>
+<p><a href="?conta={{ conta|urlencode }}&pasta=inbox">Recebidas</a> |
+ <a href="?conta={{ conta|urlencode }}&pasta=sent">Enviados</a> — exibindo:
+ <b>{% if pasta == 'sent' %}Enviados{% else %}Recebidas{% endif %}</b></p>
+{% if erro %}<div class="aviso" role="alert">{{ erro }}</div>{% endif %}
+<table><thead><tr><th>{% if pasta == 'sent' %}Para{% else %}De{% endif %}</th><th>Assunto</th><th>Data</th></tr></thead><tbody>
+{% for m in mensagens %}
+<tr><td>{% if pasta == 'sent' %}{{ m.para }}{% else %}{{ m.de }}{% endif %}</td>
+<td><a href="{% url 'email_ler' m.uid %}?conta={{ conta|urlencode }}&pasta={{ pasta }}">{{ m.assunto }}</a></td>
+<td>{{ m.data }}</td></tr>
+{% empty %}<tr><td colspan="3">Nenhuma mensagem.</td></tr>{% endfor %}
+</tbody></table>
+
+{% if pode_escrever %}
+<h2>Nova mensagem</h2>
+<form method="post" action="{% url 'email_enviar' %}"
+      onsubmit="b=this.querySelector('button');b.disabled=true;b.textContent='Enviando...';">
+ {% csrf_token %}<input type="hidden" name="conta" value="{{ conta }}">
+ <p>De: <b>{{ conta }}</b></p>
+ <p><label>Para: <input name="para" value="{{ para }}" required maxlength="80" placeholder="suporte@empresa.test"></label></p>
+ <p><label>Assunto: <input name="assunto" value="{{ assunto }}" required maxlength="150"></label></p>
+ <p><textarea name="corpo" rows="6" cols="60" maxlength="5000" required></textarea></p>
+ <button type="submit">Enviar</button>
+</form>
+{% else %}<p>Seu perfil permite apenas consulta.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'servicos/base.html' %}
+{% block conteudo %}
+<h1>Acesso SSH</h1>
+{% if erro %}<div class="aviso" role="alert">{{ erro }}</div>{% endif %}
+{% if info %}
+<div class="cards">
+ <div class="card">Usuário SSH<b>{{ info.usuario }}</b></div>
+ <div class="card">Nome estático<b>{{ info.hostname }}</b></div>
+ <div class="card">Sistema<b style="font-size:1rem">{{ info.kernel }}</b></div>
+</div>
+<p>Servidor: {{ host }} (identidade verificada contra known_hosts)</p>
+{% endif %}
+<h2>Alterar nome do servidor (temporário)</h2>
+{% if not pode_escrever %}<p>Seu perfil permite apenas consulta.</p>
+{% elif pendente %}
+<p>Pendente: <b>{{ pendente.original }}</b> → <b>{{ pendente.novo }}</b> (por {{ pendente.usuario }}, {{ pendente.criado }})</p>
+<form method="post" action="{% url 'ssh_restaurar' %}">{% csrf_token %}<button>Restaurar para {{ pendente.original }}</button></form>
+{% else %}
+<form method="post" action="{% url 'ssh_alterar' %}">{% csrf_token %}
+ <label>Novo nome: <input name="nome" required maxlength="40" pattern="[a-z0-9]([a-z0-9\-]{0,38}[a-z0-9])?" placeholder="servidor-n2-teste"></label>
+ <small>minúsculas, números e hífen</small> <button>Alterar</button>
+</form>
+{% endif %}
+<h2>Histórico</h2>
+<table>{% for h in hist %}<tr><td>{{ h.criado }}</td><td>{{ h.original }} → {{ h.novo }}</td><td>{% if h.restaurado %}restaurado{% else %}pendente{% endif %}</td></tr>
+{% empty %}<tr><td>Nenhuma alteração.</td></tr>{% endfor %}</table>
+{% endblock %}

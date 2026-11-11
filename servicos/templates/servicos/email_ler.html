@@ -1,0 +1,7 @@
+{% extends 'servicos/base.html' %}
+{% block conteudo %}
+<h1>{{ m.assunto }}</h1>
+<p>De: {{ m.de }}<br>Para: {{ m.para }}<br>Data: {{ m.data }}</p>
+<pre style="white-space:pre-wrap;background:#fff;padding:1rem">{{ m.corpo }}</pre>
+{% if pode_escrever and pasta == 'inbox' %}<a href="{{ resp }}">Responder</a> | {% endif %}<a href="{{ voltar }}">Voltar</a>
+{% endblock %}

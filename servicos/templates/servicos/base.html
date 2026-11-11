@@ -1,0 +1,33 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Console N2{% endblock %}</title>
+<style>
+ body{margin:0;font-family:sans-serif;display:flex;min-height:100vh}
+ nav{width:200px;background:#0b3d2e;color:#fff;padding:1rem}
+ nav a{display:block;color:#fff;padding:.5rem 0;text-decoration:none}
+ main{flex:1;padding:1rem 1.5rem;background:#f4f6f5;overflow-x:auto}
+ .cards{display:flex;gap:1rem;flex-wrap:wrap}
+ .card{background:#fff;padding:1rem;border-radius:8px;min-width:150px;flex:1}
+ .card b{font-size:1.5rem;display:block}
+ table{width:100%;background:#fff;border-collapse:collapse}
+ td,th{padding:.5rem;border-bottom:1px solid #ddd;text-align:left}
+ .aviso{background:#fff3cd;padding:.5rem;border-radius:6px;margin:.5rem 0}
+ @media(max-width:700px){body{flex-direction:column}nav{width:auto}}
+</style></head><body>
+<nav>
+ <strong>Console N2</strong><small>Servidor: Debian 192.168.100.10</small>
+ <a href="{% url 'index' %}">Visão geral</a>
+ <a href="{% url 'arquivos' %}">Arquivos (FTP)</a>
+ <a href="{% url 'email' %}">E-mail</a>
+ <a href="{% url 'ssh' %}">Acesso SSH</a>
+ <a href="{% url 'logs' %}">Logs técnicos</a>
+ <hr><small>{{ request.user.username }}</small>
+ <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sair</button></form>
+</nav>
+<main>
+{% for m in messages %}<div class="aviso" role="status">{{ m.tags|upper }}: {{ m }}</div>{% endfor %}
+{% block conteudo %}{% endblock %}
+</main>
+</body></html>

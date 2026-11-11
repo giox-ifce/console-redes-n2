@@ -1,0 +1,73 @@
+{% extends 'servicos/base.html' %}
+{% load static %}
+{% block conteudo %}
+<h1>Visão geral do servidor</h1>
+<p>Servidor: <span id="host">-</span> | Última atualização: <span id="ultima">-</span></p>
+<div id="aviso" class="aviso" hidden></div>
+
+<div class="cards">
+ <div class="card">CPU<b id="cpu">-</b></div>
+ <div class="card">Memória<b id="mem">-</b></div>
+ <div class="card">Disco (/)<b id="disco">-</b></div>
+ <div class="card">Uptime<b id="uptime">-</b></div>
+ <div class="card">Teste HTTP<b id="http">-</b><small id="http_det"></small></div>
+</div>
+
+<h2>CPU e memória (%)</h2>
+<div style="background:#fff;padding:1rem;max-width:900px"><canvas id="grafico" height="110"></canvas></div>
+
+<h2>Serviços</h2>
+<table><thead><tr><th>Serviço</th><th>Estado</th><th>Porta</th></tr></thead>
+<tbody id="tabela"></tbody></table>
+
+<script src="{% static 'servicos/chart.umd.js' %}"></script>
+<script>
+const INTERVALO = 5000;
+const $ = id => document.getElementById(id);
+const hora = ts => new Date(ts*1000).toLocaleTimeString('pt-BR');
+const ICONE = {ativo:'● Ativo', inativo:'○ Inativo', falha:'✖ Falha', desconhecido:'? Desconhecido'};
+let ultimaTs = null;
+
+const grafico = new Chart($('grafico'), {type:'line',
+  data:{labels:[],datasets:[
+    {label:'CPU (%)',data:[],borderColor:'#1b7f4b',tension:.3},
+    {label:'Memória (%)',data:[],borderColor:'#1f5fbf',tension:.3}]},
+  options:{animation:false,scales:{y:{min:0,max:100}}}});
+
+function aviso(msg){ $('aviso').textContent = msg; $('aviso').hidden = !msg; }
+
+async function atualizar(){
+  try{
+    const [m, s] = await Promise.all([
+      fetch('/api/metricas/').then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch('/api/servicos/').then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })]);
+    const a = m.atual; ultimaTs = a.ts;
+    $('host').textContent = a.host;
+    $('cpu').textContent = a.cpu.toFixed(0) + ' %';
+    $('mem').textContent = a.mem_usada_mb + ' / ' + a.mem_total_mb + ' MB';
+    $('disco').textContent = a.disco_usado_gb + ' / ' + a.disco_total_gb + ' GB';
+    $('uptime').textContent = Math.floor(a.uptime_s/3600) + ' h ' + Math.floor(a.uptime_s%3600/60) + ' min';
+    $('ultima').textContent = hora(a.ts);
+    grafico.data.labels = m.historico.map(h => hora(h.ts));
+    grafico.data.datasets[0].data = m.historico.map(h => h.cpu);
+    grafico.data.datasets[1].data = m.historico.map(h => h.mem);
+    grafico.update();
+    const tb = $('tabela'); tb.replaceChildren();
+    s.servicos.forEach(x => {
+      const tr = tb.insertRow();
+      tr.insertCell().textContent = x.nome;
+      tr.insertCell().textContent = ICONE[x.estado] || ICONE.desconhecido;
+      tr.insertCell().textContent = x.porta;
+    });
+    fetch('/api/http/').then(r=>r.json()).then(h=>{
+      $('http').textContent = h.ok ? 'HTTP ' + h.codigo + ' · ' + h.ms + ' ms' : 'Falhou';
+      $('http_det').textContent = h.ok ? h.url + ' (medido no ' + h.origem + ') às ' + hora(h.ts) : h.erro;
+    }).catch(()=>{});
+    aviso('');
+  }catch(e){
+    aviso('Sem comunicação com o servidor. Dados antigos (última coleta: ' + (ultimaTs ? hora(ultimaTs) : 'nenhuma') + ').');
+  }
+}
+atualizar(); setInterval(atualizar, INTERVALO);
+</script>
+{% endblock %}

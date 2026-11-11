@@ -1,0 +1,33 @@
+{% extends 'servicos/base.html' %}
+{% block conteudo %}
+<h1>Arquivos (FTP)</h1>
+{% if erro %}<div class="aviso" role="alert">{{ erro }}</div>{% endif %}
+
+<form method="post" action="{% url 'arquivos_upload' %}" enctype="multipart/form-data"
+      onsubmit="b=this.querySelector('button');b.disabled=true;b.textContent='Enviando...';">
+  {% csrf_token %}
+  <label>Arquivo: <input type="file" name="arquivo" required></label>
+  <button type="submit">Enviar por FTP</button>
+</form>
+
+{% if resultado %}
+<h2>Resultado da transferência</h2>
+<p>{{ resultado.nome }} ({{ resultado.tam }} bytes):
+ integridade FTP {% if resultado.ok %}✔ confere{% else %}✖ DIFERENTE{% endif %};
+ publicação HTTP {% if resultado.http_ok is None %}? não verificada{% elif resultado.http_ok %}✔ confere{% else %}✖ DIFERENTE{% endif %}</p>
+<small>SHA-256 enviado: {{ resultado.orig }}<br>recuperado FTP: {{ resultado.ftp }}<br>recuperado HTTP: {{ resultado.http }}</small>
+{% endif %}
+
+<h2>Arquivos no servidor</h2>
+<table><thead><tr><th>Nome</th><th>Tamanho</th><th>Ações</th></tr></thead><tbody>
+{% for a in arquivos %}
+<tr><td>{{ a.nome }}</td><td>{{ a.tam|default:"?" }} bytes</td>
+<td><a href="{% url 'arquivos_download' a.nome %}">Baixar (FTP)</a> |
+<a href="{{ site }}arquivos/{{ a.nome }}" target="_blank">Ver no site (HTTP)</a></td></tr>
+{% empty %}<tr><td colspan="3">Nenhum arquivo.</td></tr>{% endfor %}
+</tbody></table>
+
+<h2>Operações recentes</h2>
+<table>{% for o in ops %}<tr><td>{{ o.t }}</td><td>{{ o.op }}</td><td>{{ o.st }}</td></tr>
+{% empty %}<tr><td>Nenhuma operação nesta sessão.</td></tr>{% endfor %}</table>
+{% endblock %}

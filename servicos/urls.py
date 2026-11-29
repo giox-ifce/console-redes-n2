@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, views_email, views_ssh
+from . import views, views_email, views_ssh, views_dns
 
 urlpatterns = [
     path('', views.index, name='index'),
@@ -16,4 +16,10 @@ urlpatterns = [
     path('ssh/alterar/', views_ssh.ssh_alterar, name='ssh_alterar'),
     path('ssh/restaurar/', views_ssh.ssh_restaurar, name='ssh_restaurar'),
     path('logs/', views_ssh.logs, name='logs'),
+    path('dns/', views_dns.dns_view, name='dns'),
+    path('dns/registro/salvar/', views_dns.dns_salvar, name='dns_salvar'),
+    path('dns/registro/<int:rid>/remover/', views_dns.dns_remover, name='dns_remover'),
+    path('dns/versao/<int:vid>/restaurar/', views_dns.dns_restaurar, name='dns_restaurar'),
+    path('api/dns/estado/', views_dns.api_dns_estado, name='api_dns_estado'),
+    path('api/tarefas/<uuid:tid>/', views_dns.api_tarefa, name='api_tarefa'),
 ]

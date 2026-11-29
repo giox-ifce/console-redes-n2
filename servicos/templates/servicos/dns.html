@@ -1,0 +1,113 @@
+{% extends 'servicos/base.html' %}
+{% block titulo %}DNS – Console N2{% endblock %}
+{% block conteudo %}
+<style>
+.abas{display:flex;gap:.3rem;margin:.6rem 0 1rem;flex-wrap:wrap}
+.abas a{padding:.45rem .8rem;border:1px solid #888;border-radius:6px;text-decoration:none;color:inherit}
+.abas a[aria-current=page]{background:#1f4e79;color:#fff;border-color:#1f4e79}
+.st{display:inline-block;padding:.1rem .5rem;border-radius:4px;font-weight:600}
+.st-ok{background:#d8f3dc;color:#14532d}.st-erro{background:#fde2e1;color:#7f1d1d}
+.st-aviso{background:#fff3cd;color:#664d03}.st-neutro{background:#e9ecef;color:#333}
+table.t{border-collapse:collapse;width:100%;margin:.5rem 0}
+table.t th,table.t td{border:1px solid #ccc;padding:.35rem .5rem;text-align:left;font-size:.92rem;vertical-align:top}
+form.linha{display:flex;gap:.5rem;flex-wrap:wrap;align-items:end}
+form.linha label{display:flex;flex-direction:column;font-size:.85rem}
+pre.saida{background:#111;color:#eee;padding:.6rem;overflow:auto;max-height:24rem;white-space:pre-wrap}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+</style>
+<h1>DNS interno (BIND 9)</h1>
+<p>Servidor selecionado: <strong>{{ servidor }}</strong> · Serviço: <strong>named</strong> · Zonas: empresa.test e 100.168.192.in-addr.arpa · Porta 53 UDP/TCP</p>
+<nav class="abas" aria-label="Abas do DNS">
+ <a href="?aba=resumo" {% if aba == 'resumo' %}aria-current="page"{% endif %}>Resumo</a>
+ <a href="?aba=registros" {% if aba == 'registros' %}aria-current="page"{% endif %}>Registros (operações)</a>
+ <a href="?aba=versoes" {% if aba == 'versoes' %}aria-current="page"{% endif %}>Versões e tarefas (configurações)</a>
+ <a href="?aba=logs" {% if aba == 'logs' %}aria-current="page"{% endif %}>Logs</a>
+</nav>
+{% if tarefa %}<p role="status">Tarefa <code>{{ tarefa.id }}</code>: <span class="st {% if tarefa.estado == 'concluida' %}st-ok{% elif tarefa.estado == 'falha' %}st-erro{% else %}st-aviso{% endif %}">{{ tarefa.get_estado_display }}</span> — {{ tarefa.acao }} ({{ tarefa.duracao_ms|default:"–" }} ms)</p>{% endif %}
+
+{% if aba == 'resumo' %}
+<section aria-labelledby="h-estado"><h2 id="h-estado">Estado</h2>
+<div id="estado" aria-live="polite"><p><span class="st st-neutro">Carregando…</span></p></div>
+<p><small id="meta"></small></p></section>
+<section><h2>Testar consulta no servidor</h2>
+<form method="get" class="linha"><input type="hidden" name="aba" value="resumo">
+<label>Nome ou IP <input name="q_nome" value="{{ q_nome }}" required maxlength="253" placeholder="site.empresa.test"></label>
+<label>Tipo <select name="q_tipo">{% for t in tipos_consulta %}<option {% if t == q_tipo %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+<button>Consultar</button></form>
+{% if consulta_erro %}<p><span class="st st-erro">Falha</span> {{ consulta_erro }}</p>{% endif %}
+{% if consulta %}<pre class="saida">{{ consulta }}</pre>{% endif %}</section>
+<script>
+(function(){
+ const URL="{% url 'api_dns_estado' %}";let falhas=0,ultimo=null;
+ const el=document.getElementById('estado'),meta=document.getElementById('meta');
+ const rot={active:['Ativo','st-ok'],inactive:['Inativo','st-erro'],failed:['Falha','st-erro'],activating:['Iniciando','st-aviso'],desconhecido:['Desconhecido (sem comunicação)','st-neutro']};
+ const nomes={direta:'empresa.test',reversa:'100.168.192.in-addr.arpa'};
+ function esc(s){return String(s??'–').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function desenhar(d){
+  const r=rot[d.ativo]||[esc(d.ativo),'st-neutro'];
+  let h='<p>named: <span class="st '+r[1]+'">'+r[0]+'</span></p><table class="t"><tr><th>Zona</th><th>Serial servido</th><th>Serial esperado (console)</th><th>Situação</th></tr>';
+  for(const z of ['direta','reversa']){const s=d.servido[z],e=d.esperado[z],ok=s!=null&&s===e;
+   h+='<tr><td>'+nomes[z]+'</td><td>'+esc(s)+'</td><td>'+esc(e)+'</td><td><span class="st '+(s==null?'st-neutro':(ok?'st-ok':'st-aviso'))+'">'+(s==null?'Indisponível':(ok?'Sincronizado':'Divergente'))+'</span></td></tr>';}
+  h+='</table>';
+  if(d.tarefa)h+='<p>Última tarefa: '+esc(d.tarefa.acao)+' — <strong>'+esc(d.tarefa.estado)+'</strong></p>';
+  el.innerHTML=h;
+ }
+ async function atualizar(){
+  try{const r=await fetch(URL,{headers:{Accept:'application/json'},cache:'no-store'});
+   if(r.status===403){el.innerHTML='<p><span class="st st-erro">Não autorizado</span></p>';return;}
+   if(r.redirected){el.innerHTML='<p><span class="st st-erro">Sessão expirada</span> — entre novamente.</p>';return;}
+   if(!r.ok)throw new Error('http '+r.status);
+   const d=await r.json();falhas=0;ultimo=d.coletado_em;desenhar(d);
+   meta.textContent='Coletado às '+d.coletado_em+' · origem: '+d.origem+' · atualização a cada 5 s';
+  }catch(e){falhas++;if(falhas>=3)meta.innerHTML='<span class="st st-aviso">Dados desatualizados</span> — '+falhas+' ciclos sem resposta; último dado: '+esc(ultimo);}
+ }
+ atualizar();setInterval(atualizar,5000);
+})();
+</script>
+
+{% elif aba == 'registros' %}
+<h2>Registros</h2>
+{% if registros %}
+<table class="t"><thead><tr><th>Zona</th><th>Nome</th><th>Tipo</th><th>Valor</th><th>Prior.</th><th>TTL</th><th>Ações</th></tr></thead><tbody>
+{% for r in registros %}<tr><td>{{ r.get_zona_display }}</td><td>{{ r.nome }}</td><td>{{ r.tipo }}</td><td>{{ r.valor }}</td><td>{{ r.prioridade|default_if_none:"–" }}</td><td>{{ r.ttl|default_if_none:"padrão" }}</td><td>
+{% if r.protegido %}Protegido{% elif pode_escrever %}<a href="?aba=registros&editar={{ r.id }}#form">Editar</a>
+<form method="post" action="{% url 'dns_remover' r.id %}" style="display:inline" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: DNS (named)\nAção: REMOVER {{ r.nome|escapejs }} {{ r.tipo }} {{ r.valor|escapejs }}\nConsequência: o nome deixa de ser resolvido após o recarregamento da zona.')">{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}"><button>Remover</button></form>
+{% else %}–{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p><span class="st st-neutro">Vazio</span> Nenhum registro cadastrado.</p>{% endif %}
+{% if pode_escrever %}
+<h2 id="form">{% if editar %}Alterar registro {{ editar.nome }} {{ editar.tipo }}{% else %}Criar registro{% endif %}</h2>
+<form method="post" action="{% url 'dns_salvar' %}" class="linha" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: DNS (named)\nAção: {% if editar %}ALTERAR{% else %}CRIAR{% endif %} registro\nConsequência: a zona será validada e recarregada com novo serial; a resposta muda para todos os clientes.')">
+{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}">{% if editar %}<input type="hidden" name="id" value="{{ editar.id }}">{% endif %}
+<label>Zona <select name="zona">{% for k, v in zonas.items %}<option value="{{ k }}" {% if editar.zona == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>Nome <input name="nome" required maxlength="253" value="{{ editar.nome|default:'' }}" placeholder="intranet (ou 30 na reversa)"></label>
+<label>Tipo <select name="tipo">{% for t in tipos %}<option {% if editar.tipo == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+<label>Valor <input name="valor" required maxlength="255" value="{{ editar.valor|default:'' }}" placeholder="192.168.100.30"></label>
+<label>Prioridade (MX) <input name="prioridade" type="number" min="0" max="65535" value="{{ editar.prioridade|default_if_none:'' }}"></label>
+<label>TTL (s, opcional) <input name="ttl" type="number" min="60" max="86400" value="{{ editar.ttl|default_if_none:'' }}"></label>
+<button>{% if editar %}Salvar alteração{% else %}Criar{% endif %}</button>{% if editar %} <a href="?aba=registros">Cancelar</a>{% endif %}
+</form>
+<p><small>Reversa: nome = último octeto (ex.: 30), valor = nome completo (ex.: intranet.empresa.test.). Destinos sem ponto final recebem .empresa.test.</small></p>
+{% else %}<p><span class="st st-neutro">Somente leitura</span> Seu perfil permite apenas consulta.</p>{% endif %}
+
+{% elif aba == 'versoes' %}
+<h2>Versões das zonas</h2>
+<table class="t"><thead><tr><th>Zona</th><th>Serial</th><th>Situação</th><th>Origem</th><th>Usuário</th><th>Criada</th><th>Detalhe</th><th>Ação</th></tr></thead><tbody>
+{% for v in versoes %}<tr><td>{{ v.get_zona_display }}</td><td>{{ v.serial }}</td><td>{{ v.get_situacao_display }}{% if v.atual %} <strong>(em uso)</strong>{% endif %}</td><td>{{ v.origem }}</td><td>{{ v.usuario|default:"sistema" }}</td><td>{{ v.criada|date:"d/m/Y H:i:s" }}</td>
+<td>{{ v.motivo|truncatechars:90 }}<details><summary>Arquivo da zona</summary><pre class="saida">{{ v.conteudo }}</pre></details></td><td>
+{% if pode_admin and v.situacao == 'aplicada' and not v.atual %}<form method="post" action="{% url 'dns_restaurar' v.id %}" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: DNS (named)\nAção: RESTAURAR versão {{ v.serial }} ({{ v.get_zona_display|escapejs }})\nConsequência: todos os registros desta zona voltam a essa versão, com novo serial.')">{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}"><button>Restaurar</button></form>{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8">Nenhuma versão registrada.</td></tr>{% endfor %}</tbody></table>
+<h2>Tarefas recentes</h2>
+<table class="t"><thead><tr><th>Identificador</th><th>Ação</th><th>Estado</th><th>Usuário</th><th>Criada</th><th>Duração</th><th>Resultado</th></tr></thead><tbody>
+{% for t in tarefas %}<tr><td><code>{{ t.id|truncatechars:13 }}</code></td><td>{{ t.acao }}</td><td>{{ t.get_estado_display }}</td><td>{{ t.usuario }}</td><td>{{ t.criada|date:"d/m H:i:s" }}</td><td>{{ t.duracao_ms|default_if_none:"–" }} ms</td><td><small>{{ t.resultado|truncatechars:160 }}</small></td></tr>
+{% empty %}<tr><td colspan="7">Nenhuma tarefa.</td></tr>{% endfor %}</tbody></table>
+
+{% else %}
+<h2>Logs do named (journalctl, últimas 200 linhas, mais recentes primeiro)</h2>
+<form method="get" class="linha"><input type="hidden" name="aba" value="logs"><label>Filtrar texto <input name="q" value="{{ q }}" maxlength="80"></label><button>Filtrar</button></form>
+{% if logs_erro %}<p><span class="st st-erro">Indisponível</span> {{ logs_erro }}</p>
+{% elif pagina and pagina.object_list %}<pre class="saida">{% for l in pagina.object_list %}{{ l }}
+{% endfor %}</pre>
+<nav aria-label="Paginação">{% if pagina.has_previous %}<a href="?aba=logs&q={{ q|urlencode }}&p={{ pagina.previous_page_number }}">← Mais recentes</a>{% endif %} Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} {% if pagina.has_next %}<a href="?aba=logs&q={{ q|urlencode }}&p={{ pagina.next_page_number }}">Mais antigos →</a>{% endif %}</nav>
+{% else %}<p><span class="st st-neutro">Vazio</span> Nenhuma linha encontrada.</p>{% endif %}
+{% endif %}
+{% endblock %}

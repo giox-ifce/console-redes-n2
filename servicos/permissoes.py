@@ -14,6 +14,10 @@ def papel_requerido(*papeis):
             u = request.user
             if u.is_superuser or u.groups.filter(name__in=papeis).exists():
                 return view(request, *args, **kwargs)
+            from .auditoria import registrar
+            rm = getattr(request, 'resolver_match', None)
+            registrar(request, 'acesso', (rm.url_name if rm else '') or request.path[:60], 'negado',
+                      {'metodo': request.method, 'caminho': request.path[:200]})
             raise PermissionDenied
         return wrapper
     return deco

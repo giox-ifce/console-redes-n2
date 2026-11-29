@@ -15,6 +15,8 @@
 
 <h2>CPU e memória (%)</h2>
 <div style="background:#fff;padding:1rem;max-width:900px"><canvas id="grafico" height="110"></canvas></div>
+<h2>Latência HTTP (ms)</h2>
+<div style="background:#fff;padding:1rem;max-width:900px"><canvas id="grafLat" height="110"></canvas></div>
 
 <h2>Serviços</h2>
 <table><thead><tr><th>Serviço</th><th>Estado</th><th>Porta</th></tr></thead>
@@ -28,6 +30,16 @@ const hora = ts => new Date(ts*1000).toLocaleTimeString('pt-BR');
 const ICONE = {ativo:'● Ativo', inativo:'○ Inativo', falha:'✖ Falha', desconhecido:'? Desconhecido'};
 let ultimaTs = null;
 
+const grafLat = new Chart($('grafLat'), {type:'line',
+  data:{labels:[],datasets:[{label:'Latência (ms)',data:[],borderColor:'#e67e22',tension:0.3}]},
+  options:{scales:{y:{beginAtZero:true}}}});
+function addLat(ms){
+  if(ms===undefined||ms===null) return;
+  grafLat.data.labels.push(new Date().toLocaleTimeString());
+  grafLat.data.datasets[0].data.push(ms);
+  if(grafLat.data.labels.length>60){grafLat.data.labels.shift();grafLat.data.datasets[0].data.shift();}
+  grafLat.update();
+}
 const grafico = new Chart($('grafico'), {type:'line',
   data:{labels:[],datasets:[
     {label:'CPU (%)',data:[],borderColor:'#1b7f4b',tension:.3},
@@ -60,6 +72,7 @@ async function atualizar(){
       tr.insertCell().textContent = x.porta;
     });
     fetch('/api/http/').then(r=>r.json()).then(h=>{
+    addLat(h.ms ?? h.latencia_ms ?? h.tempo_ms ?? h.latencia);
       $('http').textContent = h.ok ? 'HTTP ' + h.codigo + ' · ' + h.ms + ' ms' : 'Falhou';
       $('http_det').textContent = h.ok ? h.url + ' (medido no ' + h.origem + ') às ' + hora(h.ts) : h.erro;
     }).catch(()=>{});

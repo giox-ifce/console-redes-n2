@@ -4,30 +4,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block titulo %}Console N2{% endblock %}</title>
 <style>
- body{margin:0;font-family:sans-serif;display:flex;min-height:100vh}
- nav{width:200px;background:#0b3d2e;color:#fff;padding:1rem}
- nav a{display:block;color:#fff;padding:.5rem 0;text-decoration:none}
- main{flex:1;padding:1rem 1.5rem;background:#f4f6f5;overflow-x:auto}
+ :root{--verde:#0b3d2e;--fundo:#f1f5f3}
+ body{margin:0;font-family:system-ui,sans-serif;display:flex;min-height:100vh;background:var(--fundo)}
+ nav{width:210px;background:var(--verde);color:#fff;padding:1rem;flex-shrink:0}
+ nav strong{display:block;margin-bottom:1rem}
+ nav a,nav span{display:block;padding:.55rem .7rem;border-radius:6px;text-decoration:none;color:#fff;margin-bottom:2px}
+ nav a:hover{background:#14573f}
+ nav a.ativo{background:#1b7f4b;font-weight:600}
+ nav span.p2{opacity:.55;font-size:.85rem}
+ .principal{flex:1;min-width:0}
+ header.topo{background:#fff;border-bottom:1px solid #dde4e0;padding:.7rem 1.5rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+ header.topo form{display:inline;margin:0}
+ main{padding:1rem 1.5rem;overflow-x:auto}
  .cards{display:flex;gap:1rem;flex-wrap:wrap}
- .card{background:#fff;padding:1rem;border-radius:8px;min-width:150px;flex:1}
+ .card{background:#fff;padding:1rem;border-radius:10px;min-width:150px;flex:1;box-shadow:0 1px 3px rgba(0,0,0,.08)}
  .card b{font-size:1.5rem;display:block}
- table{width:100%;background:#fff;border-collapse:collapse}
- td,th{padding:.5rem;border-bottom:1px solid #ddd;text-align:left}
- .aviso{background:#fff3cd;padding:.5rem;border-radius:6px;margin:.5rem 0}
+ table{width:100%;background:#fff;border-collapse:collapse;border-radius:8px;overflow:hidden}
+ td,th{padding:.55rem;border-bottom:1px solid #e3e8e5;text-align:left}
+ th{background:#eef3f0}
+ .aviso{background:#fff3cd;border-left:4px solid #e0a800;padding:.6rem .8rem;border-radius:6px;margin:.5rem 0}
+ button{cursor:pointer}
  @media(max-width:700px){body{flex-direction:column}nav{width:auto}}
 </style></head><body>
 <nav>
- <strong>Console N2</strong><small>Servidor: Debian 192.168.100.10</small>
- <a href="{% url 'index' %}">Visão geral</a>
- <a href="{% url 'arquivos' %}">Arquivos (FTP)</a>
- <a href="{% url 'email' %}">E-mail</a>
- <a href="{% url 'ssh' %}">Acesso SSH</a>
- <a href="{% url 'logs' %}">Logs técnicos</a>
- <hr><small>{{ request.user.username }}</small>
- <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sair</button></form>
+ <strong>Console N2<br><small>Parte 1</small></strong>
+ <a href="{% url 'index' %}" {% if request.resolver_match.url_name == 'index' %}class="ativo"{% endif %}>Visão geral</a>
+ <a href="{% url 'arquivos' %}" {% if request.resolver_match.url_name == 'arquivos' %}class="ativo"{% endif %}>Arquivos (FTP)</a>
+ <a href="{% url 'email' %}" {% if request.resolver_match.url_name == 'email' %}class="ativo"{% endif %}>E-mail</a>
+ <a href="{% url 'ssh' %}" {% if request.resolver_match.url_name == 'ssh' %}class="ativo"{% endif %}>Acesso SSH</a>
+ <a href="{% url 'logs' %}" {% if request.resolver_match.url_name == 'logs' %}class="ativo"{% endif %}>Logs técnicos</a>
+ <hr style="border-color:#1b5a45">
+ <span class="p2">Auditoria · Parte 2</span>
+ <span class="p2">Novos serviços · Parte 2</span>
 </nav>
+<div class="principal">
+<header class="topo">
+ <b>Console integrado de serviços <small>N2 · Parte 1</small></b>
+ <span>Servidor: <b>Debian · 192.168.100.10</b> &nbsp;|&nbsp; Usuário: <b>{{ request.user.username }}</b>
+ <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sair</button></form></span>
+</header>
 <main>
 {% for m in messages %}<div class="aviso" role="status">{{ m.tags|upper }}: {{ m }}</div>{% endfor %}
 {% block conteudo %}{% endblock %}
 </main>
+</div>
 </body></html>

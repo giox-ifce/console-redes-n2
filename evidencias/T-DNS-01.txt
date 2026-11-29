@@ -1,0 +1,20 @@
+### 2026-11-29T13:37:39-03:00 | commit fc791a4 | cliente ubuntu 192.168.100.20
+[sudo: authenticate] Password: *****     
+1sudo: Authentication failed, try again.
+[sudo: authenticate] Password: *******       
+Connection to 192.168.100.20 closed.
+### 2026-11-29T13:38:25-03:00 | commit fc791a4 | cliente ubuntu 192.168.100.20
+[sudo: authenticate] Password: 
+Connection to 192.168.100.20 closed.
+### 2026-11-29T13:39:52-03:00 | commit fc791a4 | cliente ubuntu 192.168.100.20
+--- intranet.empresa.test
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 37002
+getent: sem resposta
+curl HTTP 000
+curl falhou
+### 2026-11-29T13:44:34-03:00 | commit fc791a4 | cliente ubuntu 192.168.100.20
+--- intranet.empresa.test
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 42867
+intranet.empresa.test.	300	IN	A	192.168.100.10
+getent: 192.168.100.10  intranet.empresa.test
+curl HTTP 200

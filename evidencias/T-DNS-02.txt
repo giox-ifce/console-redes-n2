@@ -1,0 +1,16 @@
+### 2026-11-29T19:09:36-03:00 | commit fc791a4 | cliente ubuntu 192.168.100.20
+--- intranet.empresa.test
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 41090
+getent: sem resposta
+curl HTTP 000
+curl falhou
+--- inexistente.empresa.test
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 35062
+getent: sem resposta
+curl HTTP 000
+curl falhou
+--- site.empresa.test
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 22513
+site.empresa.test.	300	IN	A	192.168.100.10
+getent: 192.168.100.10  site.empresa.test
+curl HTTP 200

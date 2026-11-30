@@ -33,6 +33,7 @@
  <a href="{% url 'email' %}" {% if request.resolver_match.url_name == 'email' %}class="ativo"{% endif %}>E-mail</a>
  <a href="{% url 'ssh' %}" {% if request.resolver_match.url_name == 'ssh' %}class="ativo"{% endif %}>Acesso SSH</a>
 <a href="{% url 'dns' %}" {% if request.resolver_match.url_name == 'dns' %}class="ativo"{% endif %}>DNS</a>
+<a href="{% url 'dhcp' %}" {% if request.resolver_match.url_name == 'dhcp' %}class="ativo"{% endif %}>DHCP</a>
  <a href="{% url 'logs' %}" {% if request.resolver_match.url_name == 'logs' %}class="ativo"{% endif %}>Logs técnicos</a>
  <hr style="border-color:#1b5a45">
  <span class="p2">Auditoria · Parte 2</span>

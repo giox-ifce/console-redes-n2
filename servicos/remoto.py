@@ -5,7 +5,7 @@ import socket
 import paramiko
 from django.conf import settings
 
-SCRIPTS = {'dns': '/usr/local/sbin/console-dns'}
+SCRIPTS = {'dns': '/usr/local/sbin/console-dns', 'dhcp': '/usr/local/sbin/console-dhcp'}
 
 
 class TimeoutRemoto(Exception):

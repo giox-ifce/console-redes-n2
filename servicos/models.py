@@ -95,3 +95,32 @@ class DnsVersao(models.Model):
 
     class Meta:
         ordering = ['-criada']
+
+
+# ---------------- N2: DHCP (Kea) ----------------
+class DhcpReserva(models.Model):
+    mac = models.CharField(max_length=17, unique=True)
+    ip = models.GenericIPAddressField(protocol='IPv4', unique=True)
+    hostname = models.CharField(max_length=63, blank=True)
+    descricao = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        ordering = ['ip']
+
+
+class DhcpVersao(models.Model):
+    SITUACOES = [('pendente', 'Pendente'), ('aplicada', 'Aplicada'), ('recusada', 'Recusada na validação'),
+                 ('falha', 'Falha (anterior mantida)'), ('desconhecida', 'Resultado desconhecido')]
+    numero = models.PositiveIntegerField()
+    conteudo = models.TextField()
+    sha256 = models.CharField(max_length=64)
+    reservas = models.JSONField(default=list)
+    situacao = models.CharField(max_length=15, choices=SITUACOES, default='pendente')
+    origem = models.CharField(max_length=120)
+    motivo = models.CharField(max_length=500, blank=True)
+    criada = models.DateTimeField(auto_now_add=True)
+    usuario = models.ForeignKey(_settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
+    tarefa = models.ForeignKey(Tarefa, null=True, blank=True, on_delete=models.PROTECT)
+
+    class Meta:
+        ordering = ['-criada']

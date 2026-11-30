@@ -1,0 +1,110 @@
+{% extends 'servicos/base.html' %}
+{% block titulo %}DHCP – Console N2{% endblock %}
+{% block conteudo %}
+{% include 'servicos/_estilo_modulo.html' %}
+<h1>DHCP (Kea DHCPv4)</h1>
+<p>Servidor selecionado: <strong>{{ servidor }}</strong> · Serviço: <strong>kea-dhcp4-server</strong> · Interface: <strong>{{ iface }}</strong> (somente rede interna) · Porta 67/UDP</p>
+<nav class="abas" aria-label="Abas do DHCP">
+ <a href="?aba=resumo" {% if aba == 'resumo' %}aria-current="page"{% endif %}>Resumo</a>
+ <a href="?aba=concessoes" {% if aba == 'concessoes' %}aria-current="page"{% endif %}>Concessões</a>
+ <a href="?aba=reservas" {% if aba == 'reservas' %}aria-current="page"{% endif %}>Reservas (operações)</a>
+ <a href="?aba=config" {% if aba == 'config' %}aria-current="page"{% endif %}>Configuração e versões</a>
+ <a href="?aba=logs" {% if aba == 'logs' %}aria-current="page"{% endif %}>Logs</a>
+</nav>
+{% if tarefa %}<p role="status">Tarefa <code>{{ tarefa.id }}</code>: <span class="st {% if tarefa.estado == 'concluida' %}st-ok{% elif tarefa.estado == 'falha' %}st-erro{% else %}st-aviso{% endif %}">{{ tarefa.get_estado_display }}</span> — {{ tarefa.acao }} ({{ tarefa.duracao_ms|default:"–" }} ms)</p>{% endif %}
+
+{% if aba == 'resumo' %}
+<section aria-labelledby="h-estado"><h2 id="h-estado">Estado</h2>
+<div id="estado" aria-live="polite"><p><span class="st st-neutro">Carregando…</span></p></div>
+<p><small id="meta"></small></p></section>
+<section><h2>Parâmetros entregues</h2>
+<table class="t"><tr><th>Sub-rede</th><td>{{ rede }}</td></tr><tr><th>Faixa dinâmica</th><td>{{ pool }}</td></tr>
+<tr><th>Servidor DNS (opção 6)</th><td>{{ dns }}</td></tr><tr><th>Domínio</th><td>{{ dominio }}</td></tr>
+<tr><th>Concessão / renovação / religação</th><td>3600 s / 900 s / 1800 s</td></tr>
+<tr><th>Gateway (opção 3)</th><td>Não anunciado: o Debian não roteia; a comunicação interna não exige gateway.</td></tr>
+<tr><th>Fixos fora do DHCP</th><td>192.168.100.10 (Debian, configuração estática)</td></tr></table></section>
+<script>
+(function(){
+ const URL="{% url 'api_dhcp_estado' %}";let falhas=0,ultimo=null;
+ const el=document.getElementById('estado'),meta=document.getElementById('meta');
+ const rot={active:['Ativo','st-ok'],inactive:['Inativo','st-erro'],failed:['Falha','st-erro'],activating:['Iniciando','st-aviso'],desconhecido:['Desconhecido (sem comunicação)','st-neutro']};
+ function esc(s){return String(s??'–').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function desenhar(d){
+  const r=rot[d.ativo]||[esc(d.ativo),'st-neutro'];
+  let h='<table class="t"><tr><th>kea-dhcp4</th><td><span class="st '+r[1]+'">'+r[0]+'</span></td></tr>';
+  h+='<tr><th>Porta 67 aberta</th><td>'+(d.porta67==null?'Desconhecido':(d.porta67>0?'Sim':'Não'))+'</td></tr>';
+  h+='<tr><th>Concessões ativas</th><td>'+esc(d.concessoes_ativas)+'</td></tr>';
+  h+='<tr><th>Versão aplicada (console)</th><td>'+esc(d.versao)+' — <span class="st '+(d.sincronizado?'st-ok':'st-aviso')+'">'+(d.sincronizado?'Sincronizada com o servidor':'Divergente ou indisponível')+'</span></td></tr>';
+  if(d.tarefa)h+='<tr><th>Última tarefa</th><td>'+esc(d.tarefa.acao)+' — <strong>'+esc(d.tarefa.estado)+'</strong></td></tr>';
+  el.innerHTML=h+'</table>';
+ }
+ async function atualizar(){
+  try{const r=await fetch(URL,{headers:{Accept:'application/json'},cache:'no-store'});
+   if(r.status===403){el.innerHTML='<p><span class="st st-erro">Não autorizado</span></p>';return;}
+   if(r.redirected){el.innerHTML='<p><span class="st st-erro">Sessão expirada</span> — entre novamente.</p>';return;}
+   if(!r.ok)throw new Error('http '+r.status);
+   const d=await r.json();falhas=0;ultimo=d.coletado_em;desenhar(d);
+   meta.textContent='Coletado às '+d.coletado_em+' · origem: '+d.origem+' · atualização a cada 5 s';
+  }catch(e){falhas++;if(falhas>=3)meta.innerHTML='<span class="st st-aviso">Dados desatualizados</span> — '+falhas+' ciclos sem resposta; último dado: '+esc(ultimo);}
+ }
+ atualizar();setInterval(atualizar,5000);
+})();
+</script>
+
+{% elif aba == 'concessoes' %}
+<h2>Concessões (leases) registradas pelo Kea</h2>
+<p><small><strong>Reserva</strong> = regra de configuração (MAC → IP). <strong>Concessão</strong> = endereço efetivamente entregue a um cliente, com validade. <strong>Renovação</strong> = o cliente estende a concessão (T1 = 900 s). Remover uma reserva não revoga a concessão ativa: ela muda na próxima renovação.</small></p>
+{% if concessoes_erro %}<p><span class="st st-erro">Indisponível</span> {{ concessoes_erro }}</p>
+{% elif concessoes %}
+<table class="t"><thead><tr><th>IP</th><th>MAC</th><th>Cliente</th><th>Início</th><th>Validade</th><th>Situação</th><th>Tipo</th></tr></thead><tbody>
+{% for c in concessoes %}<tr><td>{{ c.ip }}</td><td>{{ c.mac }}</td><td>{{ c.hostname|default:"–" }}</td><td>{{ c.inicio|date:"d/m H:i:s"|default:"–" }}</td><td>{{ c.expira|date:"d/m H:i:s"|default:"–" }}</td>
+<td><span class="st {% if c.situacao == 'ativa' %}st-ok{% else %}st-neutro{% endif %}">{{ c.situacao }}</span></td><td>{% if c.reservada %}Reserva{% else %}Faixa dinâmica{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p><span class="st st-neutro">Vazio</span> Nenhuma concessão registrada ainda.</p>{% endif %}
+
+{% elif aba == 'reservas' %}
+<h2>Reservas</h2>
+{% if reservas %}
+<table class="t"><thead><tr><th>MAC</th><th>IP</th><th>Hostname</th><th>Descrição</th><th>Ações</th></tr></thead><tbody>
+{% for r in reservas %}<tr><td>{{ r.mac }}</td><td>{{ r.ip }}</td><td>{{ r.hostname|default:"–" }}</td><td>{{ r.descricao|default:"–" }}</td><td>
+{% if pode_escrever %}<a href="?aba=reservas&editar={{ r.id }}#form">Editar</a>
+<form method="post" action="{% url 'dhcp_remover' r.id %}" style="display:inline" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: DHCP (kea-dhcp4)\nAção: REMOVER reserva {{ r.mac|escapejs }} → {{ r.ip|escapejs }}\nConsequência: o Kea será reiniciado com a nova configuração; a concessão atual do cliente continua até a próxima renovação.')">{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}"><button>Remover</button></form>
+{% else %}–{% endif %}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p><span class="st st-neutro">Vazio</span> Nenhuma reserva.</p>{% endif %}
+{% if pode_escrever %}
+<h2 id="form">{% if editar %}Alterar reserva {{ editar.mac }}{% else %}Criar reserva{% endif %}</h2>
+<form method="post" action="{% url 'dhcp_salvar' %}" class="linha" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: DHCP (kea-dhcp4)\nAção: {% if editar %}ALTERAR{% else %}CRIAR{% endif %} reserva\nConsequência: a configuração será validada pelo Kea e o serviço reiniciado; o cliente recebe o novo endereço na próxima renovação.')">
+{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}">{% if editar %}<input type="hidden" name="id" value="{{ editar.id }}">{% endif %}
+<label>MAC <input name="mac" required maxlength="17" value="{{ editar.mac|default:'' }}" placeholder="08:00:27:37:62:d4"></label>
+<label>IP <input name="ip" required maxlength="15" value="{{ editar.ip|default:'' }}" placeholder="192.168.100.20"></label>
+<label>Hostname <input name="hostname" maxlength="63" value="{{ editar.hostname|default:'' }}" placeholder="ubuntu"></label>
+<label>Descrição <input name="descricao" maxlength="120" value="{{ editar.descricao|default:'' }}"></label>
+<button>{% if editar %}Salvar alteração{% else %}Criar{% endif %}</button>{% if editar %} <a href="?aba=reservas">Cancelar</a>{% endif %}
+</form>
+<p><small>Regras: IP em 192.168.100.0/24, fora da faixa 100–150 e diferente de 192.168.100.10; MAC e IP únicos; recusa IP em concessão ativa de outro cliente.</small></p>
+{% else %}<p><span class="st st-neutro">Somente leitura</span> Seu perfil permite apenas consulta.</p>{% endif %}
+
+{% elif aba == 'config' %}
+<h2>Configuração aplicada</h2>
+{% if atual %}<p>Versão <strong>{{ atual.numero }}</strong> · validada com <code>kea-dhcp4 -t</code> · SHA-256 <code>{{ atual.sha256|truncatechars:20 }}</code></p>
+<details><summary>Ver /etc/kea/kea-dhcp4.conf</summary><pre class="saida">{{ atual.conteudo }}</pre></details>{% else %}<p><span class="st st-neutro">Vazio</span> Nenhuma versão aplicada.</p>{% endif %}
+<h2>Versões</h2>
+<table class="t"><thead><tr><th>Nº</th><th>Situação</th><th>Origem</th><th>Usuário</th><th>Criada</th><th>Resultado da validação</th><th>Ação</th></tr></thead><tbody>
+{% for v in versoes %}<tr><td>{{ v.numero }}</td><td>{{ v.get_situacao_display }}{% if v.atual %} <strong>(em uso)</strong>{% endif %}</td><td>{{ v.origem }}</td><td>{{ v.usuario|default:"sistema" }}</td><td>{{ v.criada|date:"d/m/Y H:i:s" }}</td><td><small>{{ v.motivo|default:"OK"|truncatechars:160 }}</small></td><td>
+{% if pode_admin and v.situacao == 'aplicada' and not v.atual %}<form method="post" action="{% url 'dhcp_restaurar' v.id %}" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: DHCP (kea-dhcp4)\nAção: RESTAURAR versão {{ v.numero }}\nConsequência: as reservas voltam a essa versão e o Kea será reiniciado.')">{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}"><button>Restaurar</button></form>{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7">Nenhuma versão.</td></tr>{% endfor %}</tbody></table>
+<h2>Tarefas recentes</h2>
+<table class="t"><thead><tr><th>Identificador</th><th>Ação</th><th>Estado</th><th>Usuário</th><th>Criada</th><th>Duração</th><th>Resultado</th></tr></thead><tbody>
+{% for t in tarefas %}<tr><td><code>{{ t.id|truncatechars:13 }}</code></td><td>{{ t.acao }}</td><td>{{ t.get_estado_display }}</td><td>{{ t.usuario }}</td><td>{{ t.criada|date:"d/m H:i:s" }}</td><td>{{ t.duracao_ms|default_if_none:"–" }} ms</td><td><small>{{ t.resultado|truncatechars:160 }}</small></td></tr>
+{% empty %}<tr><td colspan="7">Nenhuma tarefa.</td></tr>{% endfor %}</tbody></table>
+
+{% else %}
+<h2>Logs do kea-dhcp4 (journalctl, mais recentes primeiro)</h2>
+<form method="get" class="linha"><input type="hidden" name="aba" value="logs"><label>Filtrar texto <input name="q" value="{{ q }}" maxlength="80"></label><button>Filtrar</button></form>
+{% if logs_erro %}<p><span class="st st-erro">Indisponível</span> {{ logs_erro }}</p>
+{% elif pagina and pagina.object_list %}<pre class="saida">{% for l in pagina.object_list %}{{ l }}
+{% endfor %}</pre>
+<nav aria-label="Paginação">{% if pagina.has_previous %}<a href="?aba=logs&q={{ q|urlencode }}&p={{ pagina.previous_page_number }}">← Mais recentes</a>{% endif %} Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} {% if pagina.has_next %}<a href="?aba=logs&q={{ q|urlencode }}&p={{ pagina.next_page_number }}">Mais antigos →</a>{% endif %}</nav>
+{% else %}<p><span class="st st-neutro">Vazio</span> Nenhuma linha encontrada.</p>{% endif %}
+{% endif %}
+{% endblock %}

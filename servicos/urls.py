@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, views_email, views_ssh, views_dns
+from . import views, views_email, views_ssh, views_dns, views_dhcp
 
 urlpatterns = [
     path('', views.index, name='index'),
@@ -22,4 +22,9 @@ urlpatterns = [
     path('dns/versao/<int:vid>/restaurar/', views_dns.dns_restaurar, name='dns_restaurar'),
     path('api/dns/estado/', views_dns.api_dns_estado, name='api_dns_estado'),
     path('api/tarefas/<uuid:tid>/', views_dns.api_tarefa, name='api_tarefa'),
+    path('dhcp/', views_dhcp.dhcp_view, name='dhcp'),
+    path('dhcp/reserva/salvar/', views_dhcp.dhcp_salvar, name='dhcp_salvar'),
+    path('dhcp/reserva/<int:rid>/remover/', views_dhcp.dhcp_remover, name='dhcp_remover'),
+    path('dhcp/versao/<int:vid>/restaurar/', views_dhcp.dhcp_restaurar, name='dhcp_restaurar'),
+    path('api/dhcp/estado/', views_dhcp.api_dhcp_estado, name='api_dhcp_estado'),
 ]

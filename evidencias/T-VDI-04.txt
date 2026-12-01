@@ -15,3 +15,11 @@ Nota: na 1a execucao do T-VDI-02 o item 1 falhou porque a reconciliacao marcou a
 [identidade por instancia] hostname | machine-id | certificado RDP
   LAB-57B45C35 (imagem v2): lab-57b45c35 | d95f4ca0727e44c3a1034b21ffbfc016 | subject=CN=lab-57b45c35.empresa.test
   LAB-EF20B086 (imagem v1): lab-ef20b086 | 32a21db41e0048249b248542c198149a | subject=CN=lab-base.empresa.test
+
+### 2026-12-01T20:47:49-03:00 | T-VDI-04 exclusao controlada pelo dono (LAB-EF20B086, imagem v1) e por administrador (LAB-E30E450F do aluno2)
+
+  LAB-EF20B086 dono=giovanni -> excluida: clone e disco removidos no host; base e demais VMs preservadas
+  LAB-E30E450F dono=aluno2 -> excluida: clone e disco removidos no host; base e demais VMs preservadas
+  imagem-base preservada: {'nome': 'BASE-LINUX-v1', 'existe': True, 'estado': 'poweroff', 'snapshot': 'v2'}
+  VMs do laboratorio no host: [('LAB-57B45C35', 'running', 'giovanni')]
+  capacidade: {'cpus_limite': 4, 'memoria_limite_mb': 6144, 'cpus_reservadas': 1, 'memoria_reservada_mb': 2048}

@@ -1,35 +1,20 @@
-### 2026-12-01T20:34:55-03:00 | commit 1138a92 | T-VDI-02 cota, concorrencia, repeticao e capacidade (banco real, executor ativo)
-Traceback (most recent call last):
-  File "/home/giovanni/console_redes/manage.py", line 22, in <module>
-    main()
-    ~~~~^^
-  File "/home/giovanni/console_redes/manage.py", line 18, in main
-    execute_from_command_line(sys.argv)
-    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
-  File "/home/giovanni/venv/lib/python3.13/site-packages/django/core/management/__init__.py", line 443, in execute_from_command_line
-    utility.execute()
-    ~~~~~~~~~~~~~~~^^
-  File "/home/giovanni/venv/lib/python3.13/site-packages/django/core/management/__init__.py", line 383, in execute
-    settings.INSTALLED_APPS
-  File "/home/giovanni/venv/lib/python3.13/site-packages/django/conf/__init__.py", line 122, in __getattr__
-    self._setup(name)
-    ~~~~~~~~~~~^^^^^^
-  File "/home/giovanni/venv/lib/python3.13/site-packages/django/conf/__init__.py", line 109, in _setup
-    self._wrapped = Settings(settings_module)
-                    ~~~~~~~~^^^^^^^^^^^^^^^^^
-  File "/home/giovanni/venv/lib/python3.13/site-packages/django/conf/__init__.py", line 253, in __init__
-    mod = importlib.import_module(self.SETTINGS_MODULE)
-  File "/usr/lib/python3.13/importlib/__init__.py", line 88, in import_module
-    return _bootstrap._gcd_import(name[level:], package, level)
-           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
-  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
-  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
-  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
-  File "<frozen importlib._bootstrap_external>", line 1026, in exec_module
-  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
-  File "/home/giovanni/console_redes/console_redes/settings.py", line 24, in <module>
-    SECRET_KEY = os.environ['DJANGO_SECRET_KEY']
-                 ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
-  File "<frozen os>", line 717, in __getitem__
-KeyError: 'DJANGO_SECRET_KEY'
+### 2026-12-01T20:35:47-03:00 | commit 1a9f5e0 | T-VDI-02 cota, concorrencia, repeticao e capacidade (banco real, executor ativo)
+
+imagem ativa: BASE-LINUX-v1 (v2) | capacidade antes: {'cpus_limite': 4, 'memoria_limite_mb': 6144, 'cpus_reservadas': 0, 'memoria_reservada_mb': 0}
+
+[1] COTA - giovanni ja possui 1 instancia e pede outra
+  ERRO: admitida
+
+[2] CONCORRENCIA - aluno1 e aluno2 pedem "padrao" (2 vCPU/4096 MiB) ao mesmo tempo; sobram 3 vCPU/4096 MiB
+  aluno2: ADMITIDA
+  aluno1: RECUSADA: Capacidade insuficiente: já reservados 3 de 4 vCPU e 6144 de 6144 MiB; o perfil pede 2 vCPU e 4096 MiB.
+  capacidade: {'cpus_limite': 4, 'memoria_limite_mb': 6144, 'cpus_reservadas': 3, 'memoria_reservada_mb': 6144}
+
+[3] REPETICAO - o pedido admitido e reenviado com a mesma chave de operacao
+  mesma tarefa: True | nova VM criada: False | instancias antes/depois: 4/4
+
+[4] CAPACIDADE - aluno3 pede "leve" (1 vCPU/2048 MiB) com 6144 de 6144 MiB reservados
+  RECUSADA: Capacidade insuficiente: já reservados 3 de 4 vCPU e 6144 de 6144 MiB; o perfil pede 1 vCPU e 2048 MiB.
+
+reservas ativas: [('LAB-E30E450F', 'aluno2', 'padrao', 'solicitada'), ('LAB-57B45C35', 'giovanni', 'leve', 'solicitada')]
+capacidade final: {'cpus_limite': 4, 'memoria_limite_mb': 6144, 'cpus_reservadas': 3, 'memoria_reservada_mb': 6144}

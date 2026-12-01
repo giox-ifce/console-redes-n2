@@ -1,0 +1,8 @@
+### 2026-11-30T19:27:31-03:00 | commit c4b4d43 | T-DHCP-01 reserva alterada para .21 pelo console e renovada pelo cliente
+enp0s3           UP             192.168.100.21/24 fe80::583c:5430:7846:ad16/64 
+DHCP4.OPTION[3]:                        dhcp_server_identifier = 192.168.100.10
+DHCP4.OPTION[9]:                        ip_address = 192.168.100.21
+--- concessoes no servidor
+192.168.100.20,08:00:27:37:62:d4,01:08:00:27:37:62:d4,3600,1796080849,1,0,0,ubuntu,0,,0
+192.168.100.21,08:00:27:37:62:d4,01:08:00:27:37:62:d4,3600,1796081198,1,0,0,ubuntu,0,,0
+192.168.100.20,08:00:27:37:62:d4,01:08:00:27:37:62:d4,0,1796077249,1,0,0,ubuntu,0,,0

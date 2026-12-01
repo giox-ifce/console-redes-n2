@@ -1,0 +1,43 @@
+### 2026-11-30T19:20:16-03:00 | commit c4b4d43 | T-DHCP-02 migracao do Ubuntu para DHCP
+
+--- configuracao anterior
+ipv4.method:                            manual
+ipv4.dns:                               192.168.100.10
+ipv4.dns-search:                        empresa.test
+ipv4.dns-options:                       --
+ipv4.dns-priority:                      0
+ipv4.addresses:                         192.168.100.20/24
+ipv4.ignore-auto-dns:                   yes
+[sudo: authenticate] Password: 
+sudo: Authentication failed, try again.
+[sudo: authenticate] Password: ***   ****    
+Connection successfully activated (D-Bus active path: /org/freedesktop/NetworkManager/ActiveConnection/3)
+--- depois
+[1;36menp0s3           [0m[1;32mUP             [0m[1;35m192.168.100.20[0m/24 [1;94mfe80::583c:5430:7846:ad16[0m/64 
+DHCP4.OPTION[2]:                        dhcp_lease_time = 3600
+DHCP4.OPTION[3]:                        dhcp_server_identifier = 192.168.100.10
+DHCP4.OPTION[4]:                        domain_name = empresa.test
+DHCP4.OPTION[5]:                        domain_name_servers = 192.168.100.10
+DHCP4.OPTION[9]:                        ip_address = 192.168.100.20
+DHCP4.OPTION[11]:                       requested_domain_name = 1
+DHCP4.OPTION[12]:                       requested_domain_name_servers = 1
+DHCP4.OPTION[24]:                       requested_subnet_mask = 1
+DHCP4.OPTION[27]:                       subnet_mask = 255.255.255.0
+       DNS Servers: 192.168.100.10
+        DNS Domain: empresa.test
+192.168.100.10  site.empresa.test
+Connection to 192.168.100.20 closed.
+--- captura no servidor (enp0s8)
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on enp0s8, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+19:20:49.306758 IP 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 08:00:27:37:62:d4, length 292
+19:20:49.307444 IP 192.168.100.10.67 > 192.168.100.20.68: BOOTP/DHCP, Reply, length 327
+19:20:49.308639 IP 0.0.0.0.68 > 255.255.255.255.67: BOOTP/DHCP, Request from 08:00:27:37:62:d4, length 304
+19:20:49.309380 IP 192.168.100.10.67 > 192.168.100.20.68: BOOTP/DHCP, Reply, length 327
+
+4 packets captured
+4 packets received by filter
+0 packets dropped by kernel
+--- concessao no servidor
+address,hwaddr,client_id,valid_lifetime,expire,subnet_id,fqdn_fwd,fqdn_rev,hostname,state,user_context,pool_id
+192.168.100.20,08:00:27:37:62:d4,01:08:00:27:37:62:d4,3600,1796080849,1,0,0,ubuntu,0,,0

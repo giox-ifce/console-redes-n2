@@ -1,0 +1,17 @@
+{% extends 'servicos/base.html' %}
+{% block titulo %}Acesso remoto – Console N2{% endblock %}
+{% block conteudo %}
+{% include 'servicos/_estilo_modulo.html' %}
+<h1>Acesso remoto – {{ inst.nome }}</h1>
+<p><span class="st st-ok">Disponível</span> O console confirmou que o RDP responde nesta instância.</p>
+<table class="t">
+<tr><th>Endereço</th><td>{{ inst.ip }} · porta 3389 (RDP)</td></tr>
+<tr><th>Usuário</th><td>aluno</td></tr>
+<tr><th>Senha</th><td><code>{{ senha }}</code></td></tr>
+<tr><th>Hostname da instância</th><td>{{ inst.hostname }}</td></tr>
+<tr><th>Perfil</th><td>{{ inst.perfil }}</td></tr></table>
+<h2>Como conectar pelo Ubuntu</h2>
+<ol><li>Abra o <strong>Remmina</strong>.</li><li>Escolha o protocolo <strong>RDP</strong> e digite <code>{{ inst.ip }}</code>.</li><li>Entre com o usuário <code>aluno</code> e a senha acima.</li></ol>
+<p><small>A senha é exclusiva desta instância, fica cifrada no banco (chave fora do repositório) e cada revelação é registrada na auditoria.</small></p>
+<p><a href="{% url 'lab' %}?aba=instancias">Voltar às instâncias</a></p>
+{% endblock %}

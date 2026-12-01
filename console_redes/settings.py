@@ -157,3 +157,11 @@ SSH_KNOWN_HOSTS = os.path.expanduser('~/.ssh/known_hosts_console')
 
 MAIL_CONTAS['giovannit@empresa.test'] = ('giovannit', os.environ.get('MAIL_PASS_GIOVANNI', ''))
 MAIL_PERMISSOES = {'oper1': ['giovannit@empresa.test'], 'leitor1': ['aluno@empresa.test']}
+
+# ---------------- N2: laboratorio virtual ----------------
+LAB_AGENTE_URL = 'http://192.168.56.1:8765'
+LAB_AGENTE_SEGREDO_ARQ = '~/.lab_agente_segredo'   # segredo HMAC compartilhado com o agente (fora do Git)
+LAB_CHAVE_ARQ = '~/.lab_chave'                     # chave Fernet das senhas das instancias (fora do Git)
+LAB_LIMITE_CPUS = 4
+LAB_LIMITE_MEMORIA_MB = 6144
+LAB_COTA_POR_USUARIO = 1

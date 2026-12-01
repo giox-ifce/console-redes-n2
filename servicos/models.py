@@ -124,3 +124,78 @@ class DhcpVersao(models.Model):
 
     class Meta:
         ordering = ['-criada']
+
+
+# ---------------- N2: laboratorio virtual ----------------
+class CapacidadeLab(models.Model):
+    """Linha unica usada como trava de escrita na admissao (serializa reservas concorrentes)."""
+    versao = models.PositiveIntegerField(default=0)
+
+
+class ImagemBase(models.Model):
+    nome = models.CharField(max_length=40)
+    versao = models.CharField(max_length=20)
+    snapshot = models.CharField(max_length=40)
+    sha256 = models.CharField(max_length=64)
+    sistema = models.CharField(max_length=120)
+    descricao = models.CharField(max_length=300, blank=True)
+    publicada_em = models.DateField()
+    ativa = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = ('nome', 'versao')
+
+    def __str__(self):
+        return f'{self.nome} ({self.versao})'
+
+
+class PerfilVM(models.Model):
+    nome = models.CharField(max_length=30, unique=True)
+    cpus = models.PositiveSmallIntegerField()
+    memoria_mb = models.PositiveIntegerField()
+    descricao = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        ordering = ['cpus']
+
+    def __str__(self):
+        return f'{self.nome} ({self.cpus} vCPU / {self.memoria_mb // 1024} GiB)'
+
+
+class InstanciaVM(models.Model):
+    ESTADOS = [('solicitada', 'Solicitada'), ('criando', 'Em criação'), ('iniciando', 'Iniciando'),
+               ('disponivel', 'Disponível'), ('desligada', 'Desligada'), ('falha', 'Falha'),
+               ('excluindo', 'Em exclusão'), ('excluida', 'Excluída')]
+    opid = models.CharField(max_length=32, unique=True)
+    nome = models.CharField(max_length=20, unique=True)
+    hostname = models.CharField(max_length=20)
+    dono = models.ForeignKey(_settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    perfil = models.ForeignKey(PerfilVM, on_delete=models.PROTECT)
+    imagem = models.ForeignKey(ImagemBase, on_delete=models.PROTECT)
+    mac = models.CharField(max_length=12, unique=True)
+    ip = models.GenericIPAddressField(protocol='IPv4', null=True, blank=True)
+    uuid_vbox = models.CharField(max_length=36, blank=True)
+    senha_cifrada = models.TextField(blank=True)
+    estado = models.CharField(max_length=12, choices=ESTADOS, default='solicitada', db_index=True)
+    reserva_ativa = models.BooleanField(default=True)
+    pronta_em_s = models.PositiveIntegerField(null=True, blank=True)
+    erro = models.CharField(max_length=300, blank=True)
+    criada = models.DateTimeField(auto_now_add=True)
+    atualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-criada']
+
+    def mac_formatado(self):
+        return ':'.join(self.mac[i:i + 2] for i in range(0, 12, 2)).lower()
+
+
+class EventoInstancia(models.Model):
+    instancia = models.ForeignKey(InstanciaVM, on_delete=models.CASCADE, related_name='eventos')
+    de = models.CharField(max_length=12, blank=True)
+    para = models.CharField(max_length=12)
+    detalhe = models.CharField(max_length=300, blank=True)
+    instante = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['instante']

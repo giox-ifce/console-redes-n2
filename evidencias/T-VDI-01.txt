@@ -1,0 +1,18 @@
+### 2026-12-01T19:58:08-03:00 | commit 1138a92 | T-VDI-01 instancia criada pelo console e acessada do Ubuntu via RDP (Remmina)
+24 objects imported automatically (use -v 2 for details).
+
+banco: LAB-EF20B086 a12d7edb-5605-4555-9edb-dc07114980d8 dono giovanni perfil leve (1 vCPU / 2 GiB) ip 192.168.100.101 prontidao 93 s
+transicoes: 18:23:10 -->solicitada | 18:23:11 solicitada->criando | 18:23:12 criando->iniciando | 18:24:44 iniciando->disponivel
+--- dentro da instancia (senha do aluno da pagina Acesso remoto)
+Warning: Permanently added '192.168.100.101' (ED25519) to the list of known hosts.
+Permission denied, please try again.
+ Static hostname: lab-ef20b086
+       Icon name: computer-vm
+         Chassis: vm 🖴
+vCPU: 1
+               total       usada       livre    compart.  buff/cache  disponível
+Mem.:          1,9Gi       507Mi       906Mi        10Mi       714Mi       1,4Gi
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp0s3           UP             192.168.100.101/24 fe80::a00:27ff:fee3:a757/64 
+xrdp: active
+32a21db41e0048249b248542c198149a

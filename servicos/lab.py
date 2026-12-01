@@ -165,7 +165,7 @@ def _criar(inst, t):
     _, r = agente.chamar('POST', '/instancias', {
         'opid': inst.opid, 'nome': inst.nome, 'mac': inst.mac, 'hostname': inst.hostname,
         'senha': decifrar(inst.senha_cifrada), 'dono': inst.dono.username,
-        'cpus': inst.perfil.cpus, 'memoria_mb': inst.perfil.memoria_mb}, timeout=240)
+        'snapshot': inst.imagem.snapshot, 'cpus': inst.perfil.cpus, 'memoria_mb': inst.perfil.memoria_mb}, timeout=240)
     inst.uuid_vbox = str(r.get('uuid', ''))[:36]
     inst.save(update_fields=['uuid_vbox'])
     return _subir(inst, t)

@@ -1,0 +1,4 @@
+﻿{"ip": "192.168.56.1", "porta": 8765, "origens": ["192.168.56.10"],
+ "base": "BASE-LINUX-v1", "snapshot": "v2",
+ "vboxmanage": "C:\\Program Files\\Oracle\\VirtualBox\\VBoxManage.exe"}
+

@@ -1,0 +1,17 @@
+### 2026-12-01T20:46:27-03:00 | commit 1948891 | T-VDI-04 acesso de outro usuario negado; exclusao controlada; T-VDI-02 item 1 reexecutado
+Nota: na 1a execucao do T-VDI-02 o item 1 falhou porque a reconciliacao marcou a LAB-EF20B086 como falha durante a manutencao da base (falso negativo). Corrigido: so marca falha com 404 confirmado pelo agente.
+
+[T-VDI-02 / item 1, reexecutado apos a correcao] COTA
+  RECUSADA: Cota excedida: cada usuário pode ter 1 instância(s), inclusive desligada. Exclua a atual antes de pedir outra.
+
+[T-VDI-04] tentativas negadas registradas na auditoria:
+  01/12 23:44:50 usuario=aluno2 perfil=operador acao=revelar_acesso {'instancia': 'LAB-EF20B086', 'dono': 'giovanni'}
+
+[T-VDI-04] exclusao pelo dono: LAB-57B45C35 -> disponivel | ->solicitada / solicitada->criando / criando->iniciando / iniciando->disponivel
+  imagem-base preservada: {'nome': 'BASE-LINUX-v1', 'existe': True, 'estado': 'poweroff', 'snapshot': 'v2'}
+  VMs do laboratorio no host: [('LAB-EF20B086', 'running', 'giovanni'), ('LAB-57B45C35', 'running', 'giovanni')]
+  capacidade: {'cpus_limite': 4, 'memoria_limite_mb': 6144, 'cpus_reservadas': 2, 'memoria_reservada_mb': 4096}
+
+[identidade por instancia] hostname | machine-id | certificado RDP
+  LAB-57B45C35 (imagem v2): lab-57b45c35 | d95f4ca0727e44c3a1034b21ffbfc016 | subject=CN=lab-57b45c35.empresa.test
+  LAB-EF20B086 (imagem v1): lab-ef20b086 | 32a21db41e0048249b248542c198149a | subject=CN=lab-base.empresa.test

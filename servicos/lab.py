@@ -263,7 +263,15 @@ def reconciliar():
     for inst in InstanciaVM.objects.filter(estado__in=('disponivel', 'desligada')).exclude(id__in=ocupadas):
         v = no_host.get(inst.nome)
         if v is None:
-            mudar(inst, 'falha', 'reconciliação: VM não encontrada no host')
+            try:
+                agente.chamar('GET', f'/instancias/{inst.nome}', timeout=20)
+                continue   # existe no host; apenas ausente do inventario neste ciclo
+            except agente.AgenteErro as e:
+                if e.status != 404:
+                    continue
+            except agente.AgenteIndisponivel:
+                continue
+            mudar(inst, 'falha', 'reconciliação: VM inexistente no host (confirmado com 404)')
         elif inst.estado == 'disponivel' and v.get('estado') != 'running':
             mudar(inst, 'desligada', f'reconciliação: VM {v.get("estado")} no host')
     conhecidas = set(InstanciaVM.objects.exclude(estado='excluida').values_list('nome', flat=True))

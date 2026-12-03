@@ -1,0 +1,9 @@
+### 2026-12-03T10:55:47-03:00 | commit 69eba8b | T-VDI-03 agente fora do ar no pedido + executor interrompido durante a inicializacao
+
+instancia: LAB-9A83FAF7 | estado final: iniciando | ip: None | prontidao: None s
+  13:54:11 - -> solicitada: perfil padrao, imagem BASE-LINUX-v1 (v2)
+  13:54:12 solicitada -> criando: 
+  13:55:27 criando -> criando: 
+  13:55:28 criando -> iniciando: 
+tarefa criar -> execucao | Executor reiniciado durante a execução; reconciliação necessária. / Reconciliada: agente respondeu; tarefa reenfileirada (operação idempotente).
+VMs do aluno1 no host: ['LAB-9A83FAF7'] | duplicadas: False

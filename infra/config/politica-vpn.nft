@@ -1,0 +1,17 @@
+# Politica de encaminhamento da VPN (console N2): somente redes remotas -> rede da sede, pelo wg0.
+table inet vpn {}
+delete table inet vpn
+table inet vpn {
+    set redes_remotas {
+        type ipv4_addr; flags interval
+        elements = { 10.10.10.0/24 }
+    }
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+        ct state established,related accept
+        iifname "wg0" oifname "veth-sede" ip saddr @redes_remotas ip daddr 172.16.10.0/24 accept
+        iifname "veth-sede" oifname "wg0" ip saddr 172.16.10.0/24 ip daddr @redes_remotas accept
+        limit rate 10/second log prefix "vpn-bloqueado: " level info
+        counter drop
+    }
+}

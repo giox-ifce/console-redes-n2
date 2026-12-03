@@ -47,6 +47,13 @@ def mudar(inst, novo, detalhe=''):
     EventoInstancia.objects.create(instancia=inst, de=antigo, para=novo, detalhe=detalhe[:300])
 
 
+def anotar(t, detalhe):
+    """Registra na linha do tempo da instancia um evento sem mudanca de estado (falha, reconciliacao)."""
+    inst = InstanciaVM.objects.filter(pk=t.parametros.get('instancia')).first()
+    if inst:
+        EventoInstancia.objects.create(instancia=inst, de=inst.estado, para=inst.estado, detalhe=detalhe[:300])
+
+
 def capacidade():
     u = InstanciaVM.objects.filter(reserva_ativa=True).aggregate(c=Sum('perfil__cpus'), m=Sum('perfil__memoria_mb'))
     return {'cpus_limite': settings.LAB_LIMITE_CPUS, 'memoria_limite_mb': settings.LAB_LIMITE_MEMORIA_MB,
@@ -236,8 +243,9 @@ def processar_uma():
         msg = {'criar': _criar, 'iniciar': _subir, 'desligar': _desligar, 'excluir': _excluir}[t.acao](inst, t)
         _fim(t, 'concluida', msg, t0)
     except agente.AgenteIndisponivel as e:
-        _fim(t, 'desconhecido', f'Agente indisponível ({e}): a operação pode ter ocorrido; '
-                                'será reconciliada e repetida (operações idempotentes).', t0)
+        _fim(t, 'desconhecido', (t.resultado + f'\nAgente indisponível ({e}): a operação pode ter ocorrido; '
+                                'será reconciliada e repetida (operações idempotentes).').strip(), t0)
+        anotar(t, f'agente indisponível ({e}); resultado desconhecido, aguardando reconciliação')
     except Exception as e:
         log.exception('falha na tarefa %s', t.id)
         _falhar(inst, t, str(e)[:300], t0)
@@ -257,6 +265,7 @@ def reconciliar():
         t.estado = 'solicitada'
         t.resultado = (t.resultado + '\nReconciliada: agente respondeu; tarefa reenfileirada (operação idempotente).')[-4000:]
         t.save(update_fields=['estado', 'resultado'])
+        anotar(t, 'reconciliação: agente respondeu; tarefa reenfileirada')
     no_host = {v['nome']: v for v in inv.get('instancias', [])}
     ocupadas = set(Tarefa.objects.filter(recurso='lab', estado__in=PENDENTES)
                    .values_list('parametros__instancia', flat=True))

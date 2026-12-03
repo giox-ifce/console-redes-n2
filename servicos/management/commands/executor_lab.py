@@ -14,8 +14,13 @@ class Command(BaseCommand):
     help = 'Executor de tarefas do laboratorio virtual (fila no banco, uma tarefa por vez, reconciliacao periodica).'
 
     def handle(self, *args, **kwargs):
-        n = Tarefa.objects.filter(recurso='lab', estado='execucao').update(
-            estado='desconhecido', resultado='Executor reiniciado durante a execução; reconciliação necessária.')
+        n = 0
+        for t in Tarefa.objects.filter(recurso='lab', estado='execucao'):
+            t.estado = 'desconhecido'
+            t.resultado = (t.resultado + '\nExecutor reiniciado durante a execução; reconciliação necessária.').strip()[-4000:]
+            t.save(update_fields=['estado', 'resultado'])
+            lab.anotar(t, 'executor reiniciado durante a execução; resultado desconhecido')
+            n += 1
         log.info('executor iniciado; %s tarefa(s) interrompida(s) marcada(s) para reconciliação', n)
         ultimo = 0.0
         while True:

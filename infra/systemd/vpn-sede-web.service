@@ -1,0 +1,11 @@
+[Unit]
+Description=VPN N2: site interno da sede (172.16.10.10:80, dentro do namespace sede)
+After=vpn-redes.service
+Requires=vpn-redes.service
+
+[Service]
+ExecStart=/usr/bin/ip netns exec sede /usr/bin/python3 -m http.server 80 --bind 172.16.10.10 --directory /srv/sede
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

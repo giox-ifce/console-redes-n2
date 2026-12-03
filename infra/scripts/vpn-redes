@@ -1,0 +1,22 @@
+#!/bin/bash
+# vpn-redes: rede simulada da sede (namespace "sede", 172.16.10.0/24) e politica de encaminhamento da VPN
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+case "${1:-}" in
+  start)
+    ip netns list | grep -qw sede || ip netns add sede
+    ip link show veth-sede >/dev/null 2>&1 || ip link add veth-sede type veth peer name eth0 netns sede
+    ip addr replace 172.16.10.1/24 dev veth-sede
+    ip link set veth-sede up
+    ip -n sede link set lo up
+    ip -n sede addr replace 172.16.10.10/24 dev eth0
+    ip -n sede link set eth0 up
+    ip -n sede route replace default via 172.16.10.1
+    sysctl -qw net.ipv4.ip_forward=1
+    nft -f /etc/console-vpn/politica.nft ;;
+  stop)
+    nft delete table inet vpn 2>/dev/null || true
+    ip link del veth-sede 2>/dev/null || true
+    ip netns del sede 2>/dev/null || true ;;
+  *) echo "uso: vpn-redes start|stop"; exit 2 ;;
+esac

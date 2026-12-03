@@ -1,0 +1,14 @@
+[Unit]
+Description=VPN N2: rede da sede (namespace) e politica de encaminhamento
+After=network-online.target
+Wants=network-online.target
+Before=wg-quick@wg0.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/vpn-redes start
+ExecStop=/usr/local/sbin/vpn-redes stop
+
+[Install]
+WantedBy=multi-user.target

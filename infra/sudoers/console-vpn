@@ -1,0 +1,1 @@
+consolessh ALL=(root) NOPASSWD: /usr/local/sbin/console-vpn

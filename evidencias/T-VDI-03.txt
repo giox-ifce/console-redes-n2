@@ -15,3 +15,8 @@ instancia: LAB-D2435FA3 | estado final: iniciando | ip: None | prontidao: None s
   13:59:16 criando -> iniciando: 
 tarefa criar -> execucao | 
 VMs do aluno1 no host: ['LAB-D2435FA3'] | duplicadas: False
+--- estado final (2026-12-03T11:01:07-03:00)
+Nota: na 2a execucao, com o agente parado, o firewall do Windows descarta os pacotes (sem RST); a conexao do executor aguardou e completou quando o agente voltou, sem falha e sem duplicar a VM. A 1a execucao comprovou a recuperacao com o executor interrompido (desconhecido -> reconciliada -> concluida).
+
+instancia: LAB-D2435FA3 | estado: disponivel | ip: 192.168.100.101 | prontidao: 103 s
+tarefa: concluida

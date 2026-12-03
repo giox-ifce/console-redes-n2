@@ -13,7 +13,7 @@ Atualizado 29/11/2026. Giovanni (individual). Entrega 18/12; meta 05-06/12.
 - Ubuntu usa DNS 192.168.100.10; /etc/hosts sem *.empresa.test (backup /etc/hosts.bak-n2).
 ## Próximos passos
 1. DHCP Kea na enp0s8 (faixa 100-150, reserva .20, DNS entregue; checar DHCP do VirtualBox antes; migrar Ubuntu com reversão).
-2. Laboratório virtual (agente Windows + VBoxManage, host-only, base Linux com xrdp).
+2. [FEITO 03/12] Laboratório virtual: agente em %USERPROFILE%\lab-agente (py -3.13 agente.py), executor ~/ligar_executor.sh, base BASE-LINUX-v1 snapshot v2, labadmin para manutenção, testes T-VDI-01..04.
 3. VPN WireGuard + experimento.
 4. Segurança (HTTPS, limite de login, escopo, auditoria/usuários, SSH independente).
 5. Verificar base 5.1-5.3. 6. Documentação + tag entrega-final-n2.

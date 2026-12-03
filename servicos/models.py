@@ -235,39 +235,3 @@ class VpnVersao(models.Model):
 
     class Meta:
         ordering = ['-criada']
-
-
-# ---------------- N2: VPN entre redes (WireGuard) ----------------
-class VpnPar(models.Model):
-    nome = models.CharField(max_length=31, unique=True)
-    chave_publica = models.CharField(max_length=44, unique=True)
-    ip_tunel = models.GenericIPAddressField(protocol='IPv4', unique=True)
-    redes = models.CharField(max_length=200, blank=True)
-    keepalive = models.PositiveSmallIntegerField(default=25)
-    chave_privada_cifrada = models.TextField(blank=True)   # so ate o download unico
-    baixado_em = models.DateTimeField(null=True, blank=True)
-    ativo = models.BooleanField(default=False)
-    criado_por = models.ForeignKey(_settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
-    criado = models.DateTimeField(auto_now_add=True)
-    revogado_em = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ['ip_tunel']
-
-
-class VpnVersao(models.Model):
-    SITUACOES = [('pendente', 'Pendente'), ('aplicada', 'Aplicada'), ('recusada', 'Recusada na validação'),
-                 ('falha', 'Falha (anterior mantida)'), ('desconhecida', 'Resultado desconhecido')]
-    numero = models.PositiveIntegerField()
-    conteudo = models.TextField()
-    sha256 = models.CharField(max_length=64)
-    pares = models.JSONField(default=list)
-    situacao = models.CharField(max_length=15, choices=SITUACOES, default='pendente')
-    origem = models.CharField(max_length=120)
-    motivo = models.CharField(max_length=500, blank=True)
-    criada = models.DateTimeField(auto_now_add=True)
-    usuario = models.ForeignKey(_settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
-    tarefa = models.ForeignKey(Tarefa, null=True, blank=True, on_delete=models.PROTECT)
-
-    class Meta:
-        ordering = ['-criada']

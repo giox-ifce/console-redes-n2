@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, views_email, views_ssh, views_dns, views_dhcp, views_lab
+from . import views, views_email, views_ssh, views_dns, views_dhcp, views_lab, views_vpn
 
 urlpatterns = [
     path('', views.index, name='index'),
@@ -32,4 +32,10 @@ urlpatterns = [
     path('lab/<int:iid>/acesso/', views_lab.lab_acesso, name='lab_acesso'),
     path('lab/<int:iid>/<str:acao>/', views_lab.lab_operar, name='lab_operar'),
     path('api/lab/estado/', views_lab.api_lab_estado, name='api_lab_estado'),
+    path('vpn/', views_vpn.vpn_view, name='vpn'),
+    path('vpn/par/criar/', views_vpn.vpn_criar, name='vpn_criar'),
+    path('vpn/par/<int:pid>/revogar/', views_vpn.vpn_revogar, name='vpn_revogar'),
+    path('vpn/par/<int:pid>/configuracao/', views_vpn.vpn_baixar, name='vpn_baixar'),
+    path('vpn/versao/<int:vid>/restaurar/', views_vpn.vpn_restaurar, name='vpn_restaurar'),
+    path('api/vpn/estado/', views_vpn.api_vpn_estado, name='api_vpn_estado'),
 ]

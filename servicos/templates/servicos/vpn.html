@@ -1,0 +1,99 @@
+{% extends 'servicos/base.html' %}
+{% block titulo %}VPN – Console N2{% endblock %}
+{% block conteudo %}
+{% include 'servicos/_estilo_modulo.html' %}
+<h1>VPN entre redes (WireGuard)</h1>
+<p>Servidor selecionado: <strong>{{ servidor }}</strong> · Serviço: <strong>wg-quick@wg0</strong> · Endpoint: <strong>{{ endpoint }}/UDP</strong> · Túnel: <strong>{{ tunel }}</strong> · Rede da sede: <strong>{{ sede }}</strong></p>
+<nav class="abas" aria-label="Abas da VPN">
+ <a href="?aba=resumo" {% if aba == 'resumo' %}aria-current="page"{% endif %}>Resumo</a>
+ <a href="?aba=pares" {% if aba == 'pares' %}aria-current="page"{% endif %}>Pares (operações)</a>
+ <a href="?aba=config" {% if aba == 'config' %}aria-current="page"{% endif %}>Configuração e versões</a>
+ <a href="?aba=logs" {% if aba == 'logs' %}aria-current="page"{% endif %}>Logs</a>
+</nav>
+{% if tarefa %}<p role="status">Tarefa <code>{{ tarefa.id }}</code>: <span class="st {% if tarefa.estado == 'concluida' %}st-ok{% elif tarefa.estado == 'falha' %}st-erro{% else %}st-aviso{% endif %}">{{ tarefa.get_estado_display }}</span> — {{ tarefa.acao }} ({{ tarefa.duracao_ms|default:"–" }} ms)</p>{% endif %}
+
+{% if aba == 'resumo' %}
+<section aria-labelledby="h-estado"><h2 id="h-estado">Estado do túnel</h2>
+<div id="estado" aria-live="polite"><p><span class="st st-neutro">Carregando…</span></p></div></section>
+<section><h2>Política entre redes</h2>
+<ul><li><strong>Permitido:</strong> túnel {{ tunel }} e redes anunciadas pelos pares (AllowedIPs) → rede da sede {{ sede }}, somente pelo wg0.</li>
+<li><strong>Bloqueado e registrado:</strong> qualquer outro encaminhamento (ex.: filial → rede do laboratório 192.168.100.0/24). Veja Logs → Bloqueios.</li>
+<li><strong>Chaves:</strong> a privada do servidor nunca sai do Debian; a do par é gerada pelo console, fica cifrada só até o download único e depois é apagada.</li></ul></section>
+
+{% elif aba == 'pares' %}
+<h2>Pares ativos</h2>
+{% if pares %}
+<table class="t"><thead><tr><th>Par</th><th>IP no túnel</th><th>Redes anunciadas</th><th>Situação (servidor)</th><th>Criado</th><th>Ações</th></tr></thead><tbody>
+{% for p in pares %}<tr><td>{{ p.nome }}<br><small><code style="word-break:break-all">{{ p.chave_publica }}</code></small></td><td>{{ p.ip_tunel }}</td><td>{{ p.redes|default:"–" }}</td>
+<td data-par="{{ p.chave_publica }}">–</td><td>{{ p.criado|date:"d/m H:i" }} por {{ p.criado_por }}</td><td>
+{% if p.chave_privada_cifrada and p.criado_por_id == request.user.id %}<a href="{% url 'vpn_baixar' p.id %}">Baixar configuração (uma vez)</a><br>{% elif p.baixado_em %}<small>configuração entregue em {{ p.baixado_em|date:"d/m H:i" }}</small><br>{% endif %}
+{% if pode_escrever %}<form method="post" action="{% url 'vpn_revogar' p.id %}" style="display:inline" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: VPN (wg-quick@wg0)\nAção: REVOGAR o par {{ p.nome|escapejs }} ({{ p.ip_tunel }})\nConsequência: o par perde o acesso imediatamente; os demais pares continuam conectados.')">{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}"><button>Revogar</button></form>{% endif %}
+</td></tr>{% endfor %}</tbody></table>
+{% else %}<p><span class="st st-neutro">Vazio</span> Nenhum par ativo.</p>{% endif %}
+{% if pode_escrever %}
+<h2>Criar par</h2>
+<form method="post" action="{% url 'vpn_criar' %}" class="linha" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: VPN (wg-quick@wg0)\nAção: CRIAR par (chaves geradas pelo console, próximo IP livre do túnel)\nConsequência: a configuração é validada e aplicada sem derrubar o túnel; a política passa a aceitar as redes informadas.')">
+{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}">
+<label>Nome <input name="nome" required maxlength="31" placeholder="filial"></label>
+<label>Redes da filial (CIDR, opcional) <input name="redes" maxlength="200" placeholder="192.168.200.0/24"></label>
+<button>Criar</button></form>
+<p><small>O IP do túnel é atribuído automaticamente. Redes proibidas: 192.168.100.0/24 (laboratório), 192.168.56.0/24 (host-only), 172.16.10.0/24 (sede), 10.0.2.0/24 (NAT) e o próprio túnel.</small></p>
+{% else %}<p><span class="st st-neutro">Somente leitura</span> Seu perfil permite apenas consulta.</p>{% endif %}
+{% if revogados %}<h2>Revogados recentemente</h2><ul>{% for p in revogados %}<li>{{ p.nome }} ({{ p.ip_tunel }}) – revogado em {{ p.revogado_em|date:"d/m H:i" }}</li>{% endfor %}</ul>{% endif %}
+
+{% elif aba == 'config' %}
+<h2>Configuração aplicada (/etc/wireguard/wg0.conf, chave privada oculta)</h2>
+{% if aplicada_erro %}<p><span class="st st-erro">Indisponível</span> {{ aplicada_erro }}</p>{% else %}<pre class="saida">{{ aplicada }}</pre>{% endif %}
+<h2>Versões dos pares</h2>
+<table class="t"><thead><tr><th>Nº</th><th>Situação</th><th>Origem</th><th>Usuário</th><th>Criada</th><th>Validação</th><th>Ação</th></tr></thead><tbody>
+{% for v in versoes %}<tr><td>{{ v.numero }}</td><td>{{ v.get_situacao_display }}{% if v.atual %} <strong>(em uso)</strong>{% endif %}</td><td>{{ v.origem }}</td><td>{{ v.usuario|default:"sistema" }}</td><td>{{ v.criada|date:"d/m/Y H:i:s" }}</td>
+<td><small>{{ v.motivo|default:"OK"|truncatechars:150 }}</small><details><summary>Pares</summary><pre class="saida">{{ v.conteudo|default:"(nenhum par)" }}</pre></details></td><td>
+{% if pode_admin and v.situacao == 'aplicada' and not v.atual %}<form method="post" action="{% url 'vpn_restaurar' v.id %}" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: VPN (wg-quick@wg0)\nAção: RESTAURAR a versão {{ v.numero }}\nConsequência: os pares voltam a essa versão; pares ausentes perdem o acesso.')">{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}"><button>Restaurar</button></form>{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7">Nenhuma versão.</td></tr>{% endfor %}</tbody></table>
+<h2>Tarefas recentes</h2>
+<table class="t"><thead><tr><th>Identificador</th><th>Ação</th><th>Estado</th><th>Usuário</th><th>Criada</th><th>Duração</th><th>Resultado</th></tr></thead><tbody>
+{% for t in tarefas %}<tr><td><code>{{ t.id|truncatechars:13 }}</code></td><td>{{ t.acao }}</td><td>{{ t.get_estado_display }}</td><td>{{ t.usuario }}</td><td>{{ t.criada|date:"d/m H:i:s" }}</td><td>{{ t.duracao_ms|default_if_none:"–" }} ms</td><td><small>{{ t.resultado|truncatechars:160 }}</small></td></tr>
+{% empty %}<tr><td colspan="7">Nenhuma tarefa.</td></tr>{% endfor %}</tbody></table>
+
+{% else %}
+<h2>Logs ({% if tipo == 'bloqueios' %}bloqueios da política{% else %}WireGuard e rede da sede{% endif %}, mais recentes primeiro)</h2>
+<form method="get" class="linha"><input type="hidden" name="aba" value="logs">
+<label>Tipo <select name="tipo"><option value="servico" {% if tipo == 'servico' %}selected{% endif %}>Serviço</option><option value="bloqueios" {% if tipo == 'bloqueios' %}selected{% endif %}>Bloqueios</option></select></label>
+<label>Filtrar texto <input name="q" value="{{ q }}" maxlength="80"></label><button>Filtrar</button></form>
+{% if logs_erro %}<p><span class="st st-erro">Indisponível</span> {{ logs_erro }}</p>
+{% elif pagina and pagina.object_list %}<pre class="saida">{% for l in pagina.object_list %}{{ l }}
+{% endfor %}</pre>
+<nav aria-label="Paginação">{% if pagina.has_previous %}<a href="?aba=logs&tipo={{ tipo }}&q={{ q|urlencode }}&p={{ pagina.previous_page_number }}">← Mais recentes</a>{% endif %} Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} {% if pagina.has_next %}<a href="?aba=logs&tipo={{ tipo }}&q={{ q|urlencode }}&p={{ pagina.next_page_number }}">Mais antigos →</a>{% endif %}</nav>
+{% else %}<p><span class="st st-neutro">Vazio</span> Nenhuma linha encontrada.</p>{% endif %}
+{% endif %}
+<p><small id="meta"></small></p>
+<script>
+(function(){
+ const URL="{% url 'api_vpn_estado' %}";let falhas=0,ultimo=null;
+ const el=document.getElementById('estado'),meta=document.getElementById('meta');
+ function esc(s){return String(s??'–').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function bytes(n){if(!n)return '0 B';const u=['B','KiB','MiB','GiB'];let i=0;while(n>=1024&&i<3){n/=1024;i++;}return n.toFixed(i?1:0)+' '+u[i];}
+ function situacao(p,agora){if(!p.handshake)return '<span class="st st-neutro">Sem handshake</span>';const s=agora-p.handshake;
+  return (s<180?'<span class="st st-ok">Conectado</span>':'<span class="st st-aviso">Inativo</span>')+' · último handshake há '+s+' s<br>recebido '+bytes(p.rx)+' · enviado '+bytes(p.tx)+(p.endpoint?'<br>origem '+esc(p.endpoint):'');}
+ function desenhar(d){
+  if(el){const r={active:['Ativo','st-ok'],inactive:['Inativo','st-erro'],failed:['Falha','st-erro'],desconhecido:['Desconhecido (sem comunicação)','st-neutro']}[d.ativo]||[esc(d.ativo),'st-neutro'];
+   let h='<table class="t"><tr><th>wg-quick@wg0</th><td><span class="st '+r[1]+'">'+r[0]+'</span></td></tr><tr><th>Política (nftables)</th><td>'+(d.politica==='ativa'?'<span class="st st-ok">Ativa</span>':'<span class="st st-erro">'+esc(d.politica)+'</span>')+'</td></tr>'+
+    '<tr><th>Porta</th><td>'+esc(d.porta)+'/UDP</td></tr><tr><th>Chave pública do servidor</th><td><code style="word-break:break-all">'+esc(d.chave_publica)+'</code></td></tr>'+
+    '<tr><th>Versão aplicada</th><td>'+esc(d.versao)+' — <span class="st '+(d.sincronizado?'st-ok':'st-aviso')+'">'+(d.sincronizado?'Sincronizada com o servidor':'Divergente ou indisponível')+'</span></td></tr></table>';
+   h+='<h3>Pares no servidor</h3>'+(d.pares.length?'<table class="t"><tr><th>Par</th><th>IP</th><th>Situação</th></tr>'+d.pares.map(p=>'<tr><td>'+esc(p.nome)+'</td><td>'+esc(p.ip_tunel)+'</td><td>'+situacao(p,d.agora)+'</td></tr>').join('')+'</table>':'<p><span class="st st-neutro">Vazio</span> Nenhum par configurado.</p>');
+   el.innerHTML=h;}
+  for(const p of d.pares){const c=document.querySelector('[data-par="'+p.chave_publica+'"]');if(c)c.innerHTML=situacao(p,d.agora);}
+ }
+ async function atualizar(){
+  try{const r=await fetch(URL,{headers:{Accept:'application/json'},cache:'no-store'});
+   if(r.status===403){if(el)el.innerHTML='<p><span class="st st-erro">Não autorizado</span></p>';return;}
+   if(r.redirected){if(el)el.innerHTML='<p><span class="st st-erro">Sessão expirada</span> — entre novamente.</p>';return;}
+   if(!r.ok)throw new Error('http '+r.status);
+   const d=await r.json();falhas=0;ultimo=d.coletado_em;desenhar(d);
+   meta.textContent='Coletado às '+d.coletado_em+' · origem: '+d.origem+' · atualização a cada 5 s';
+  }catch(e){falhas++;if(falhas>=3)meta.innerHTML='<span class="st st-aviso">Dados desatualizados</span> — '+falhas+' ciclos sem resposta; último dado: '+esc(ultimo);}
+ }
+ atualizar();setInterval(atualizar,5000);
+})();
+</script>
+{% endblock %}

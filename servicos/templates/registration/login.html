@@ -1,8 +1,56 @@
-<h1>Console de Serviços - Login</h1>
-{% if form.errors %}<p role="alert">Usuário ou senha inválidos.</p>{% endif %}
-{% if request.GET.next %}<p>Faça login para continuar.</p>{% endif %}
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Entrar</button>
-</form>
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar – Console N2</title>
+<style>
+:root{--verde:#0d3b2e;--verde2:#1f7a4c;--fundo:#eef2ef;--texto:#1d2b25;--erro:#7f1d1d;--erro-bg:#fde2e1;--info:#664d03;--info-bg:#fff3cd}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;grid-template-columns:minmax(260px,38%) 1fr;font-family:Ubuntu,"Segoe UI",system-ui,sans-serif;color:var(--texto);background:var(--fundo)}
+.lado{background:var(--verde);color:#fff;padding:3rem 2.5rem;display:flex;flex-direction:column;justify-content:space-between}
+.lado h1{margin:0;font-size:1.6rem}.lado h1 small{display:block;font-size:.95rem;font-weight:400;opacity:.85;margin-top:.3rem}
+.lado ul{list-style:none;padding:0;margin:2rem 0;line-height:2}.lado li::before{content:"▸ ";opacity:.7}
+.lado footer{font-size:.85rem;opacity:.8}
+main{display:flex;align-items:center;justify-content:center;padding:2rem}
+.cartao{background:#fff;width:100%;max-width:380px;padding:2rem;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.cartao h2{margin:0 0 .3rem;font-size:1.4rem}.cartao p.sub{margin:0 0 1.5rem;color:#4b5b54}
+label{display:block;font-weight:600;margin:.9rem 0 .35rem}
+input[type=text],input[type=password]{width:100%;padding:.7rem .8rem;border:1px solid #9aa8a1;border-radius:8px;font-size:1rem}
+input:focus-visible,button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+button{margin-top:1.4rem;width:100%;padding:.75rem;border:0;border-radius:8px;background:var(--verde2);color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+button:hover{background:#18643e}
+.alerta{padding:.7rem .8rem;border-radius:8px;margin-bottom:1rem;font-size:.95rem}
+.erro{background:var(--erro-bg);color:var(--erro)}.info{background:var(--info-bg);color:var(--info)}
+.nota{margin-top:1.2rem;font-size:.8rem;color:#5d6b64}
+@media (max-width:720px){body{grid-template-columns:1fr}.lado{padding:1.5rem}.lado ul{display:none}}
+</style>
+</head>
+<body>
+<aside class="lado" aria-label="Sobre o console">
+ <div>
+  <h1>Console N2<small>Console integrado de serviços de rede</small></h1>
+  <ul><li>DNS e DHCP</li><li>Laboratório virtual</li><li>VPN entre redes</li><li>FTP, e-mail e SSH</li><li>Auditoria</li></ul>
+ </div>
+ <footer>IFCE Campus Acopiara · Engenharia de Software · Redes de Computadores II</footer>
+</aside>
+<main>
+ <section class="cartao" aria-labelledby="titulo">
+  <h2 id="titulo">Entrar</h2>
+  <p class="sub">Use sua conta do console.</p>
+  {% if form.errors %}<div class="alerta erro" role="alert"><strong>Falha:</strong> usuário ou senha inválidos.</div>
+  {% elif next %}<div class="alerta info" role="status"><strong>Autenticação necessária.</strong> Se a sessão expirou, a ação pendente não foi executada.</div>{% endif %}
+  <form method="post" action="{% url 'login' %}" novalidate>
+   {% csrf_token %}
+   <label for="id_username">Usuário</label>
+   <input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" maxlength="150" required autofocus value="{{ form.username.value|default:'' }}">
+   <label for="id_password">Senha</label>
+   <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+   <input type="hidden" name="next" value="{{ next }}">
+   <button type="submit">Entrar</button>
+  </form>
+  <p class="nota">Acesso restrito a usuários autorizados. As ações no console são registradas na auditoria.</p>
+ </section>
+</main>
+</body>
+</html>

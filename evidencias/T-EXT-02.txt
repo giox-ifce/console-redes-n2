@@ -5,3 +5,9 @@
     configuracao valida preservada: True
 [2] revogacao da filial: concluida | filial -> servidor: 100% packet loss
 [3] restauracao da versao 1: concluida | filial -> servidor: 6667% packet loss
+--- reteste apos o handshake (2026-12-03T22:47:31-03:00); a medida [3] acima e 66,67% (1 de 3 respostas, o filtro cortou o '66,') durante o restabelecimento do tunel
+5 packets transmitted, 5 received, 0% packet loss, time 4027ms
+rtt min/avg/max/mdev = 2.910/3.949/4.903/0.719 ms
+<h1>Rede da sede (172.16.10.0/24)</h1>
+peer: qETGqGupBeXu123atg6aUR1YBRcH3yqLMz+z5B0hxhI=
+  latest handshake: 1 minute, 19 seconds ago

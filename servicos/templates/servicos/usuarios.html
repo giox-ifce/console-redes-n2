@@ -1,0 +1,22 @@
+{% extends 'servicos/base.html' %}
+{% block titulo %}Usuários – Console N2{% endblock %}
+{% block conteudo %}
+{% include 'servicos/_estilo_modulo.html' %}
+<h1>Usuários e permissões</h1>
+<p>Somente administradores. Senhas ficam com hash (PBKDF2-SHA256 do Django), passam pela política de senhas e nunca são exibidas nem registradas.</p>
+<table class="t"><thead><tr><th>Usuário</th><th>Perfil</th><th>Escopo (servidores)</th><th>Ativo</th><th>Último login</th><th>Alterar</th></tr></thead><tbody>
+{% for u in usuarios %}<tr><td>{{ u.username }}</td><td>{{ u.perfil|default:"sem perfil" }}</td><td>{{ u.srv|join:", "|default:"–" }}</td><td>{{ u.is_active|yesno:"sim,não" }}</td><td>{{ u.last_login|date:"d/m H:i"|default:"–" }}</td>
+<td><form method="post" class="linha">{% csrf_token %}<input type="hidden" name="acao" value="alterar"><input type="hidden" name="id" value="{{ u.id }}">
+<label>Perfil <select name="perfil">{% for p in perfis %}<option {% if p == u.perfil %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+{% for s in servidores %}<label><input type="checkbox" name="servidores" value="{{ s.nome }}" {% if s.nome in u.srv %}checked{% endif %}> {{ s.nome }}</label>{% endfor %}
+<label><input type="checkbox" name="ativo" {% if u.is_active %}checked{% endif %}> ativo</label>
+<button onclick="return confirm('Servidor: console (banco de usuários)\nAção: ALTERAR o usuário {{ u.username|escapejs }}\nConsequência: perfil e escopo passam a valer na próxima requisição.')">Salvar</button></form></td></tr>{% endfor %}</tbody></table>
+<h2>Criar usuário</h2>
+<form method="post" class="linha" onsubmit="return confirm('Servidor: console (banco de usuários)\nAção: CRIAR usuário\nConsequência: o usuário passa a entrar no console com o perfil escolhido.')">{% csrf_token %}<input type="hidden" name="acao" value="criar">
+<label>Usuário <input name="username" required maxlength="30" autocomplete="off"></label>
+<label>Senha inicial <input type="password" name="senha" required autocomplete="new-password"></label>
+<label>Perfil <select name="perfil">{% for p in perfis %}<option {% if p == 'leitor' %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+{% for s in servidores %}<label><input type="checkbox" name="servidores" value="{{ s.nome }}"> {{ s }}</label>{% endfor %}
+<button>Criar</button></form>
+<p><small>Escopo: o operador só executa ações de impacto nos servidores marcados (nobo = Debian 192.168.100.10; host = host físico do laboratório virtual). Administrador e leitor ignoram a marcação.</small></p>
+{% endblock %}

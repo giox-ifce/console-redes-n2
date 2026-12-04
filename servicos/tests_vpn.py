@@ -32,6 +32,8 @@ class VpnTestes(TestCase):
     def setUp(self):
         self.op = User.objects.create_user('opv', password='x')
         self.op.groups.add(Group.objects.get_or_create(name='operador')[0])
+        from servicos.models import Servidor
+        Servidor.objects.create(nome='nobo', endereco='192.168.100.10').operadores.add(self.op)
 
     def test_chaves_wireguard(self):
         priv, pub = vpn.gerar_chaves()

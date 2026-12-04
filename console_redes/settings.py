@@ -32,7 +32,7 @@ ALLOWED_HOSTS = ['192.168.100.10', 'localhost', '127.0.0.1']
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
-SESSION_COOKIE_AGE = 1800  # sessão expira em 30 min
+SESSION_COOKIE_AGE = 8 * 3600  # teto do cookie; expiracao real pelo SessaoMiddleware
 SESSION_COOKIE_HTTPONLY = True
 
 # Application definition
@@ -53,6 +53,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'servicos.seguranca.SessaoMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -69,6 +70,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'servicos.seguranca.contexto',
             ],
         },
     },
@@ -166,3 +168,14 @@ LAB_CHAVE_ARQ = '~/.lab_chave'                     # chave Fernet das senhas das
 LAB_LIMITE_CPUS = 4
 LAB_LIMITE_MEMORIA_MB = 6144
 LAB_COTA_POR_USUARIO = 1
+
+# ---------------- N2: seguranca de sessao e login ----------------
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSAO_INATIVIDADE_S = 15 * 60   # sem atividade do usuario (o polling em /api/ nao conta)
+SESSAO_ABSOLUTA_S = 8 * 3600     # desde o login
+LOGIN_MAX_FALHAS = 5             # por nome de usuario
+LOGIN_JANELA_S = 15 * 60

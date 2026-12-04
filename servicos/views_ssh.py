@@ -4,7 +4,7 @@ from django.shortcuts import render, redirect
 from django.views.decorators.http import require_POST
 from . import ssh
 from .models import AlteracaoHostname
-from .permissoes import papel_requerido, LEITURA, ESCRITA, pode_escrever
+from .permissoes import ADMIN, papel_requerido, LEITURA, ESCRITA, pode_escrever
 from .views import _op
 
 @papel_requerido(*LEITURA)
@@ -18,7 +18,7 @@ def ssh_view(request):
         ctx['erro'] = 'Falha na conexão SSH (%s).' % type(e).__name__
     return render(request, 'servicos/ssh.html', ctx)
 
-@papel_requerido(*ESCRITA)
+@papel_requerido(*ADMIN)
 @require_POST
 def ssh_alterar(request):
     nome = request.POST.get('nome', '').strip().lower()
@@ -45,7 +45,7 @@ def ssh_alterar(request):
         messages.error(request, 'Falha na operação SSH (%s).' % type(e).__name__)
     return redirect('ssh')
 
-@papel_requerido(*ESCRITA)
+@papel_requerido(*ADMIN)
 @require_POST
 def ssh_restaurar(request):
     reg = AlteracaoHostname.objects.filter(restaurado=False).order_by('-criado').first()

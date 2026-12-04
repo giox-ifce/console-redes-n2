@@ -48,7 +48,7 @@ def lab_view(request):
 
 
 @require_POST
-@papel_requerido(*ESCRITA)
+@papel_requerido(*ESCRITA, servidor='host')
 def lab_solicitar(request):
     chave = request.POST.get('idem', '')
     pid, iid = request.POST.get('perfil', ''), request.POST.get('imagem', '')
@@ -75,7 +75,7 @@ def lab_solicitar(request):
 
 
 @require_POST
-@papel_requerido(*ESCRITA)
+@papel_requerido(*ESCRITA, servidor='host')
 def lab_operar(request, iid, acao):
     if acao not in lab.PERMITIDOS:
         return HttpResponseForbidden('Ação inexistente.')
@@ -100,7 +100,7 @@ def lab_operar(request, iid, acao):
     return _voltar()
 
 
-@papel_requerido(*ESCRITA)
+@papel_requerido(*ESCRITA, servidor='host')
 def lab_acesso(request, iid):
     inst = get_object_or_404(InstanciaVM, pk=iid)
     if inst.dono_id != request.user.id:

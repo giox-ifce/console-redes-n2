@@ -27,7 +27,7 @@
  @media(max-width:700px){body{flex-direction:column}nav{width:auto}}
 </style></head><body>
 <nav>
- <strong>Console N2<br><small>Parte 1</small></strong>
+ <strong>Console N2<br><small>Entrega final</small></strong>
  <a href="{% url 'index' %}" {% if request.resolver_match.url_name == 'index' %}class="ativo"{% endif %}>Visão geral</a>
  <a href="{% url 'arquivos' %}" {% if request.resolver_match.url_name == 'arquivos' %}class="ativo"{% endif %}>Arquivos (FTP)</a>
  <a href="{% url 'email' %}" {% if request.resolver_match.url_name == 'email' %}class="ativo"{% endif %}>E-mail</a>
@@ -38,13 +38,13 @@
 <a href="{% url 'vpn' %}" {% if request.resolver_match.url_name == 'vpn' %}class="ativo"{% endif %}>VPN (WireGuard)</a>
  <a href="{% url 'logs' %}" {% if request.resolver_match.url_name == 'logs' %}class="ativo"{% endif %}>Logs técnicos</a>
  <hr style="border-color:#1b5a45">
- <span class="p2">Auditoria · Parte 2</span>
- <span class="p2">Novos serviços · Parte 2</span>
+<a href="{% url 'auditoria' %}" {% if request.resolver_match.url_name == 'auditoria' %}class="ativo"{% endif %}>Auditoria</a>
+{% if perfil_atual == 'administrador' %}<a href="{% url 'usuarios' %}" {% if request.resolver_match.url_name == 'usuarios' %}class="ativo"{% endif %}>Usuários</a>{% endif %}
 </nav>
 <div class="principal">
 <header class="topo">
- <b>Console integrado de serviços <small>N2 · Parte 1</small></b>
- <span>Servidor: <b>Debian · 192.168.100.10</b> &nbsp;|&nbsp; Usuário: <b>{{ request.user.username }}</b>
+ <b>Console integrado de serviços <small>N2 · Entrega final</small></b>
+ <span>Servidor: <b>Debian · 192.168.100.10</b> &nbsp;|&nbsp; Usuário: <b>{{ request.user.username }} ({{ perfil_atual }})</b>
  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sair</button></form></span>
 </header>
 <main>

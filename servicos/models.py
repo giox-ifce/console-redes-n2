@@ -235,3 +235,14 @@ class VpnVersao(models.Model):
 
     class Meta:
         ordering = ['-criada']
+
+
+# ---------------- N2: escopo de servidores (seguranca) ----------------
+class Servidor(models.Model):
+    nome = models.CharField(max_length=40, unique=True)
+    endereco = models.CharField(max_length=60)
+    descricao = models.CharField(max_length=120, blank=True)
+    operadores = models.ManyToManyField(_settings.AUTH_USER_MODEL, blank=True, related_name='servidores')
+
+    def __str__(self):
+        return f'{self.nome} ({self.endereco})'

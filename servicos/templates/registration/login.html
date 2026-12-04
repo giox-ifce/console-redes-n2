@@ -38,7 +38,8 @@ button:hover{background:#18643e}
  <section class="cartao" aria-labelledby="titulo">
   <h2 id="titulo">Entrar</h2>
   <p class="sub">Use sua conta do console.</p>
-  {% if form.errors %}<div class="alerta erro" role="alert"><strong>Falha:</strong> usuário ou senha inválidos.</div>
+  {% if bloqueado %}<div class="alerta erro" role="alert"><strong>Acesso temporariamente bloqueado:</strong> muitas tentativas sem sucesso. Tente novamente em alguns minutos.</div>
+  {% elif form.errors %}<div class="alerta erro" role="alert"><strong>Falha:</strong> usuário ou senha inválidos.</div>
   {% elif next %}<div class="alerta info" role="status"><strong>Autenticação necessária.</strong> Se a sessão expirou, a ação pendente não foi executada.</div>{% endif %}
   <form method="post" action="{% url 'login' %}" novalidate>
    {% csrf_token %}

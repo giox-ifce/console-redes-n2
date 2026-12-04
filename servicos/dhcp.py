@@ -83,7 +83,7 @@ def gerar(lista):
             item['hostname'] = r['hostname']
         res.append(item)
     conf = {'Dhcp4': {
-        'interfaces-config': {'interfaces': [IFACE]},
+        'interfaces-config': {'interfaces': [IFACE], 'dhcp-socket-type': 'raw'},
         'lease-database': {'type': 'memfile', 'persist': True, 'name': '/var/lib/kea/kea-leases4.csv', 'lfc-interval': 3600},
         **TEMPOS,
         'authoritative': True,

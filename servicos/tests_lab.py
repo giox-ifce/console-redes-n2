@@ -20,7 +20,7 @@ CHAVE.write_bytes(Fernet.generate_key())
 class LabTestes(TestCase):
     def setUp(self):
         call_command('lab_catalogo', stdout=io.StringIO())
-        self.img = ImagemBase.objects.get()
+        self.img = ImagemBase.objects.get(ativa=True)
         self.leve, self.padrao = PerfilVM.objects.get(nome='leve'), PerfilVM.objects.get(nome='padrao')
         g = Group.objects.get_or_create(name='operador')[0]
         self.a = User.objects.create_user('opa', password='x')

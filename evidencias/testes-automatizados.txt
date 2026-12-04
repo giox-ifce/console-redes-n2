@@ -1,0 +1,60 @@
+  Applying servicos.0004_capacidadelab_perfilvm_imagembase_instanciavm_and_more... OK
+  Applying servicos.0005_vpnpar_vpnversao... OK
+  Applying servicos.0006_servidor... OK
+  Applying servicos.0007_configversao... OK
+  Applying sessions.0001_initial...test_ciclo_de_vida_verificado (servicos.tests_base.BaseTestes.test_ciclo_de_vida_verificado) ... ok
+test_configuracao_validada_e_versionada (servicos.tests_base.BaseTestes.test_configuracao_validada_e_versionada) ... ok
+test_permissoes (servicos.tests_base.BaseTestes.test_permissoes) ... ok
+test_leitor_negado (servicos.tests_dhcp.AplicacaoDhcp.test_leitor_negado) ... ok
+test_sucesso_idempotencia_e_recusa (servicos.tests_dhcp.AplicacaoDhcp.test_sucesso_idempotencia_e_recusa) ... ok
+test_concessoes_e_conflito (servicos.tests_dhcp.ValidacaoDhcp.test_concessoes_e_conflito) ... ok
+test_configuracao_segura (servicos.tests_dhcp.ValidacaoDhcp.test_configuracao_segura) ... ok
+test_duplicidade (servicos.tests_dhcp.ValidacaoDhcp.test_duplicidade) ... ok
+test_invalidas (servicos.tests_dhcp.ValidacaoDhcp.test_invalidas) ... ok
+test_normaliza (servicos.tests_dhcp.ValidacaoDhcp.test_normaliza) ... ok
+test_recusa_preserva_versao_valida (servicos.tests_dns.AplicacaoDns.test_recusa_preserva_versao_valida) ... ok
+test_sucesso_e_idempotencia (servicos.tests_dns.AplicacaoDns.test_sucesso_e_idempotencia) ... ok
+test_timeout_bloqueia_e_reconcilia (servicos.tests_dns.AplicacaoDns.test_timeout_bloqueia_e_reconcilia) ... ok
+test_auditoria_imutavel (servicos.tests_dns.PermissaoEAuditoria.test_auditoria_imutavel) ... ok
+test_leitor_nao_altera_e_tentativa_auditada (servicos.tests_dns.PermissaoEAuditoria.test_leitor_nao_altera_e_tentativa_auditada) ... ok
+test_a_valido_normalizado (servicos.tests_dns.ValidacaoDns.test_a_valido_normalizado) ... ok
+test_conflitos (servicos.tests_dns.ValidacaoDns.test_conflitos) ... ok
+test_destino_relativo (servicos.tests_dns.ValidacaoDns.test_destino_relativo) ... ok
+test_entradas_invalidas (servicos.tests_dns.ValidacaoDns.test_entradas_invalidas) ... ok
+test_gerar (servicos.tests_dns.ValidacaoDns.test_gerar) ... ok
+test_capacidade_nao_excede (servicos.tests_lab.LabTestes.test_capacidade_nao_excede) ... ok
+test_cota_por_usuario (servicos.tests_lab.LabTestes.test_cota_por_usuario) ... ok
+test_criacao_ate_disponivel (servicos.tests_lab.LabTestes.test_criacao_ate_disponivel) ... ok
+test_falha_remove_clone_e_libera_reserva (servicos.tests_lab.LabTestes.test_falha_remove_clone_e_libera_reserva) ... falha na tarefa 4cdee389-c99b-44cc-86b6-9d1332c14198
+Traceback (most recent call last):
+  File "/home/giovanni/console_redes/servicos/lab.py", line 243, in processar_uma
+    msg = {'criar': _criar, 'iniciar': _subir, 'desligar': _desligar, 'excluir': _excluir}[t.acao](inst, t)
+  File "/home/giovanni/console_redes/servicos/lab.py", line 178, in _criar
+    return _subir(inst, t)
+  File "/home/giovanni/console_redes/servicos/lab.py", line 167, in _subir
+    raise RuntimeError(f'Prontidão não confirmada em {PRONTIDAO_S} s: o RDP não respondeu.')
+RuntimeError: Prontidão não confirmada em 0 s: o RDP não respondeu.
+ok
+test_leitor_nao_solicita (servicos.tests_lab.LabTestes.test_leitor_nao_solicita) ... ok
+test_outro_usuario_negado (servicos.tests_lab.LabTestes.test_outro_usuario_negado) ... ok
+test_reconciliacao_retoma_tarefa (servicos.tests_lab.LabTestes.test_reconciliacao_retoma_tarefa) ... ok
+test_repeticao_nao_duplica (servicos.tests_lab.LabTestes.test_repeticao_nao_duplica) ... ok
+test_csrf (servicos.tests_seguranca.Seguranca.test_csrf) ... ok
+test_escopo_do_operador (servicos.tests_seguranca.Seguranca.test_escopo_do_operador) ... ok
+test_limite_de_tentativas (servicos.tests_seguranca.Seguranca.test_limite_de_tentativas) ... ok
+test_matriz_auditoria_usuarios_e_configuracao (servicos.tests_seguranca.Seguranca.test_matriz_auditoria_usuarios_e_configuracao) ... ok
+test_sessao_expira_sem_executar_acao (servicos.tests_seguranca.Seguranca.test_sessao_expira_sem_executar_acao) ... ok
+test_bloco (servicos.tests_vpn.VpnTestes.test_bloco) ... ok
+test_chaves_wireguard (servicos.tests_vpn.VpnTestes.test_chaves_wireguard) ... ok
+test_criar_baixar_uma_vez_e_revogar (servicos.tests_vpn.VpnTestes.test_criar_baixar_uma_vez_e_revogar) ... ok
+test_leitor_e_outro_usuario_negados (servicos.tests_vpn.VpnTestes.test_leitor_e_outro_usuario_negados) ... ok
+test_recusa_nao_cria_par (servicos.tests_vpn.VpnTestes.test_recusa_nao_cria_par) ... ok
+test_validacao (servicos.tests_vpn.VpnTestes.test_validacao) ... ok
+
+----------------------------------------------------------------------
+Ran 39 tests in 14.610s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+ OK
+System check identified no issues (0 silenced).

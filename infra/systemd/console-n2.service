@@ -1,0 +1,18 @@
+[Unit]
+Description=Console N2 (Django via gunicorn em 127.0.0.1:8001; publicado pelo Apache em HTTPS)
+After=network-online.target named.service
+Wants=network-online.target
+
+[Service]
+User=giovanni
+Group=giovanni
+WorkingDirectory=/home/giovanni/console_redes
+EnvironmentFile=/etc/console-n2/console.env
+ExecStart=/home/giovanni/venv/bin/gunicorn console_redes.wsgi:application --bind 127.0.0.1:8001 --workers 1 --threads 8 --timeout 120 --access-logfile - --error-logfile -
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

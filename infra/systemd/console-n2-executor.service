@@ -1,0 +1,18 @@
+[Unit]
+Description=Console N2: executor de tarefas do laboratorio virtual
+After=network-online.target console-n2.service
+Wants=network-online.target
+
+[Service]
+User=giovanni
+Group=giovanni
+WorkingDirectory=/home/giovanni/console_redes
+EnvironmentFile=/etc/console-n2/console.env
+ExecStart=/home/giovanni/venv/bin/python manage.py executor_lab
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

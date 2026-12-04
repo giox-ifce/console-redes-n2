@@ -1,0 +1,70 @@
+{% extends 'servicos/base.html' %}
+{% block titulo %}Serviços da base – Console N2{% endblock %}
+{% block conteudo %}
+{% include 'servicos/_estilo_modulo.html' %}
+<h1>Serviços da base (Apache, FTP, SMTP, IMAP, SSH)</h1>
+<p>Servidor selecionado: <strong>{{ servidor }}</strong> · Canal: SSH (consolessh) e, para o próprio SSH, canal local independente com religamento armado.</p>
+<nav class="abas" aria-label="Abas dos serviços">
+ <a href="?aba=servicos" {% if aba == 'servicos' %}aria-current="page"{% endif %}>Estado e operações</a>
+ <a href="?aba=config" {% if aba == 'config' %}aria-current="page"{% endif %}>Configurações</a>
+ <a href="?aba=logs" {% if aba == 'logs' %}aria-current="page"{% endif %}>Logs</a>
+</nav>
+{% if aba == 'servicos' %}
+<table class="t"><thead><tr><th>Serviço</th><th>Unidade</th><th>Estado</th><th>Porta</th><th>Desde</th><th>Canal</th><th>Operações</th></tr></thead><tbody>
+{% for u, info in servicos.items %}<tr><td>{{ info.0 }}</td><td><code>{{ u }}</code></td><td data-st="{{ u }}"><span class="st st-neutro">Carregando…</span></td><td data-porta="{{ u }}">{{ info.1 }}</td><td data-desde="{{ u }}">–</td><td data-canal="{{ u }}">–</td><td>
+{% if pode_escrever %}{% for op, rot, cons in ops %}{% endfor %}
+<form method="post" action="{% url 'base_acao' %}" style="display:inline" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: {{ info.0|escapejs }} ({{ u }})\nAção: INICIAR\nConsequência: o serviço é iniciado e verificado pela porta {{ info.1 }}.')">{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}"><input type="hidden" name="unidade" value="{{ u }}"><input type="hidden" name="op" value="start"><button>Iniciar</button></form>
+<form method="post" action="{% url 'base_acao' %}" style="display:inline" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: {{ info.0|escapejs }} ({{ u }})\nAção: REINICIAR (o serviço volta em seguida)\nConsequência: conexões em andamento podem ser interrompidas por alguns segundos.')">{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}"><input type="hidden" name="unidade" value="{{ u }}"><input type="hidden" name="op" value="restart"><button>Reiniciar</button></form>
+{% if u == 'apache2' %}<small>Parar: indisponível (publica o console)</small>{% else %}
+<form method="post" action="{% url 'base_acao' %}" style="display:inline" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: {{ info.0|escapejs }} ({{ u }})\nAção: PARAR (o serviço fica DESLIGADO até ser iniciado)\nConsequência: {% if u == 'ssh' %}novas conexões SSH são recusadas; o console usa o canal local e o SSH volta sozinho em 180 s se não for iniciado antes.{% else %}os clientes deixam de ser atendidos até o serviço ser iniciado.{% endif %}')">{% csrf_token %}<input type="hidden" name="idem" value="{{ idem }}"><input type="hidden" name="unidade" value="{{ u }}"><input type="hidden" name="op" value="stop"><button>Parar</button></form>{% endif %}
+{% else %}–{% endif %}</td></tr>{% endfor %}</tbody></table>
+<p>Fila do Postfix: <strong id="fila">–</strong></p>
+<h2>Tarefas recentes</h2>
+<table class="t"><thead><tr><th>Identificador</th><th>Serviço</th><th>Operação</th><th>Estado</th><th>Usuário</th><th>Criada</th><th>Duração</th><th>Verificação</th></tr></thead><tbody>
+{% for t in tarefas %}<tr><td><code>{{ t.id|truncatechars:13 }}</code></td><td>{{ t.parametros.unidade }}</td><td>{{ t.acao }}</td><td>{{ t.get_estado_display }}</td><td>{{ t.usuario }}</td><td>{{ t.criada|date:"d/m H:i:s" }}</td><td>{{ t.duracao_ms|default_if_none:"–" }} ms</td><td><small>{{ t.resultado|truncatechars:160 }}</small></td></tr>
+{% empty %}<tr><td colspan="8">Nenhuma tarefa.</td></tr>{% endfor %}</tbody></table>
+<p><small id="meta"></small></p>
+<script>
+(function(){
+ const URL="{% url 'api_base_estado' %}";let falhas=0,ultimo=null;const meta=document.getElementById('meta');
+ const cls={ativo:'st-ok',inativo:'st-erro',falha:'st-erro',desconhecido:'st-neutro'};
+ function esc(s){return String(s??'–').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ async function atualizar(){
+  try{const r=await fetch(URL,{headers:{Accept:'application/json'},cache:'no-store'});
+   if(r.redirected){meta.innerHTML='<span class="st st-erro">Sessão expirada</span> — entre novamente.';return;}
+   if(!r.ok)throw new Error('http '+r.status);
+   const d=await r.json();falhas=0;ultimo=d.coletado_em;
+   for(const s of d.servicos){
+    const st=document.querySelector('[data-st="'+s.id+'"]');
+    if(st)st.innerHTML='<span class="st '+(cls[s.situacao]||'st-aviso')+'">'+esc(s.situacao)+'</span>'+(s.situacao==='ativo'&&s.saude!=='ok'?' <span class="st st-aviso">porta sem resposta</span>':'')+(s.religamento==='active'?'<br><small>religamento automático armado</small>':'');
+    const de=document.querySelector('[data-desde="'+s.id+'"]');if(de)de.textContent=s.desde||'–';
+    const ca=document.querySelector('[data-canal="'+s.id+'"]');if(ca)ca.textContent=s.canal||'–';}
+   document.getElementById('fila').textContent=d.fila?((d.fila.mensagens??'?')+' mensagem(ns) — '+(d.fila.resumo||'')):'desconhecida';
+   meta.textContent='Coletado às '+d.coletado_em+' · origem: '+d.origem+' · atualização a cada 5 s';
+  }catch(e){falhas++;if(falhas>=3)meta.innerHTML='<span class="st st-aviso">Dados desatualizados</span> — '+falhas+' ciclos sem resposta; último dado: '+esc(ultimo);}
+ }
+ atualizar();setInterval(atualizar,5000);
+})();
+</script>
+{% elif aba == 'config' %}
+<h2>Configurações básicas (somente administrador)</h2>
+<table class="t"><thead><tr><th>Parâmetro</th><th>Valor atual (lido no servidor)</th><th>Faixa permitida</th><th>Alterar</th></tr></thead><tbody>
+{% for p in parametros %}<tr><td>{{ p.rotulo }}</td><td>{{ p.atual|default_if_none:"desconhecido" }}</td><td>{{ p.min }} a {{ p.max }} {{ p.unidade }}</td><td>
+{% if pode_admin %}<form method="post" action="{% url 'base_config' %}" class="linha" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nServiço: {{ p.servico }}\nAção: ALTERAR {{ p.id }}\nConsequência: cópia da configuração atual, validação pela ferramenta do serviço, recarga e confirmação; em falha, a anterior é restaurada.')">{% csrf_token %}<input type="hidden" name="parametro" value="{{ p.id }}"><input name="valor" type="number" min="{{ p.min }}" max="{{ p.max }}" required aria-label="{{ p.rotulo }}"><button>Aplicar</button></form>{% else %}Somente administrador{% endif %}</td></tr>{% endfor %}</tbody></table>
+<h2>Versões</h2>
+<table class="t"><thead><tr><th>Quando</th><th>Parâmetro</th><th>Anterior → novo</th><th>Situação</th><th>Origem</th><th>Usuário</th><th>Validação</th><th>Ação</th></tr></thead><tbody>
+{% for v in versoes %}<tr><td>{{ v.criada|date:"d/m H:i:s" }}</td><td>{{ v.parametro }}</td><td>{{ v.anterior|default_if_none:"?" }} → {{ v.valor }}</td><td>{{ v.get_situacao_display }}</td><td>{{ v.origem }}</td><td>{{ v.usuario|default:"sistema" }}</td><td><small>{{ v.motivo|truncatechars:120 }}</small></td><td>
+{% if pode_admin and v.situacao == 'aplicada' and v.anterior is not None %}<form method="post" action="{% url 'base_restaurar' v.id %}" onsubmit="return confirm('Servidor: {{ servidor|escapejs }}\nAção: RESTAURAR {{ v.parametro }} para {{ v.anterior }}\nConsequência: o valor anterior é validado e aplicado do mesmo modo.')">{% csrf_token %}<button>Restaurar {{ v.anterior }}</button></form>{% else %}–{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8">Nenhuma alteração registrada.</td></tr>{% endfor %}</tbody></table>
+{% else %}
+<h2>Logs (journalctl, mais recentes primeiro)</h2>
+<form method="get" class="linha"><input type="hidden" name="aba" value="logs">
+<label>Serviço <select name="u">{% for x, info in servicos.items %}<option value="{{ x }}" {% if x == u %}selected{% endif %}>{{ info.0 }}</option>{% endfor %}</select></label>
+<label>Filtrar texto <input name="q" value="{{ q }}" maxlength="80"></label><button>Filtrar</button></form>
+{% if logs_erro %}<p><span class="st st-erro">Indisponível</span> {{ logs_erro }}</p>
+{% elif pagina and pagina.object_list %}<pre class="saida">{% for l in pagina.object_list %}{{ l }}
+{% endfor %}</pre>
+<nav aria-label="Paginação">{% if pagina.has_previous %}<a href="?aba=logs&u={{ u }}&q={{ q|urlencode }}&p={{ pagina.previous_page_number }}">← Mais recentes</a>{% endif %} Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} {% if pagina.has_next %}<a href="?aba=logs&u={{ u }}&q={{ q|urlencode }}&p={{ pagina.next_page_number }}">Mais antigos →</a>{% endif %}</nav>
+{% else %}<p><span class="st st-neutro">Vazio</span> Nenhuma linha encontrada.</p>{% endif %}
+{% endif %}
+{% endblock %}

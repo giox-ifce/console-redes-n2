@@ -1,0 +1,2 @@
+consolessh ALL=(root) NOPASSWD: /usr/local/sbin/console-servico
+giovanni ALL=(root) NOPASSWD: /usr/local/sbin/console-servico

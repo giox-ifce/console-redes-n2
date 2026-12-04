@@ -1,0 +1,76 @@
+#!/bin/bash
+# console-servico - ciclo de vida e configuracoes basicas dos servicos da base (console N2)
+# Uso via sudo -n: consolessh (pelo SSH) e giovanni (canal local, independente do SSH)
+# estado <u> | acao <u> <start|stop|restart> | logs <u> <n> | fila | cfg-ler <p> | cfg-aplicar <p> <valor>
+# Codigos: 0 ok | 2 argumentos | 3 recusado (nada alterado) | 4 falha na confirmacao (anterior restaurada)
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C
+BASE=/var/lib/console-servico
+unidade() { case "$1" in apache2|vsftpd|postfix|dovecot|ssh) ;; *) echo "ERRO unidade"; exit 2 ;; esac; }
+porta() { case "$1" in apache2) echo 80 ;; vsftpd) echo 21 ;; postfix) echo 25 ;; dovecot) echo 143 ;; ssh) echo 22 ;; esac; }
+saude() { if timeout 3 bash -c "</dev/tcp/127.0.0.1/$(porta "$1")" 2>/dev/null; then echo ok; else echo falha; fi; }
+param() { case "$1" in
+  vsftpd_max_clients) ARQ=/etc/vsftpd.conf; UN=vsftpd; MIN=1; MAX=200 ;;
+  postfix_message_size_limit) ARQ=/etc/postfix/main.cf; UN=postfix; MIN=1048576; MAX=52428800 ;;
+  dovecot_imap_conexoes) ARQ=/etc/dovecot/conf.d/99-console.conf; UN=dovecot; MIN=1; MAX=50 ;;
+  ssh_max_auth_tries) ARQ=/etc/ssh/sshd_config.d/00-console.conf; UN=ssh; MIN=1; MAX=10 ;;
+  *) echo "ERRO parametro"; exit 2 ;; esac; }
+ler() { case "$1" in
+  vsftpd_max_clients) v=$(grep -E '^max_clients=' /etc/vsftpd.conf | tail -1 | cut -d= -f2 || true); echo "${v:-0}" ;;
+  postfix_message_size_limit) postconf -h message_size_limit ;;
+  dovecot_imap_conexoes) doveconf -h -f protocol=imap mail_max_userip_connections 2>/dev/null || doveconf -h mail_max_userip_connections ;;
+  ssh_max_auth_tries) sshd -T 2>/dev/null | awk '/^maxauthtries /{print $2}' ;; esac; }
+escrever() { case "$1" in
+  vsftpd_max_clients) sed -i '/^max_clients=/d' /etc/vsftpd.conf; echo "max_clients=$2" >> /etc/vsftpd.conf ;;
+  postfix_message_size_limit) postconf -e "message_size_limit=$2" ;;
+  dovecot_imap_conexoes) printf 'protocol imap {\n  mail_max_userip_connections = %s\n}\n' "$2" > "$ARQ" ;;
+  ssh_max_auth_tries) printf '# gerado pelo console N2\nMaxAuthTries %s\n' "$2" > "$ARQ" ;; esac; }
+validar() { case "$1" in
+  vsftpd_max_clients) grep -qE '^listen(_ipv6)?=YES' /etc/vsftpd.conf ;;
+  postfix_message_size_limit) postfix check ;;
+  dovecot_imap_conexoes) doveconf -n >/dev/null ;;
+  ssh_max_auth_tries) sshd -t ;; esac; }
+recarregar() { case "$1" in vsftpd) systemctl restart vsftpd ;; apache2) apachectl -k graceful ;; *) systemctl reload "$1" ;; esac; }
+restaurar() { if [ -f "$BASE/backup/$1.anterior" ]; then cp -a "$BASE/backup/$1.anterior" "$ARQ"; else rm -f "$ARQ"; fi; }
+cmd="${1:-}"; if [ $# -gt 0 ]; then shift; fi
+install -d -m 700 "$BASE/backup"
+case "$cmd" in
+  estado)
+    [ $# -eq 1 ] || exit 2; unidade "$1"
+    echo "ativo=$(systemctl is-active "$1" 2>/dev/null || true)"
+    echo "sub=$(systemctl show -p SubState --value "$1")"
+    echo "desde=$(systemctl show -p ActiveEnterTimestamp --value "$1")"
+    echo "saude=$(saude "$1")"
+    if [ "$1" = ssh ]; then echo "religamento_armado=$(systemctl is-active console-ssh-religa.timer 2>/dev/null || true)"; fi ;;
+  acao)
+    [ $# -eq 2 ] || exit 2; unidade "$1"
+    case "$2" in start|stop|restart) ;; *) exit 2 ;; esac
+    if [ "$1" = apache2 ] && [ "$2" = stop ]; then echo "ERRO o Apache publica o proprio console; parar pelo painel nao e permitido"; exit 3; fi
+    if [ "$1" = ssh ]; then systemctl stop console-ssh-religa.timer 2>/dev/null || true; systemctl reset-failed console-ssh-religa.timer console-ssh-religa.service 2>/dev/null || true; fi
+    if [ "$1" = ssh ] && [ "$2" = stop ]; then
+      systemd-run --unit=console-ssh-religa --on-active=180 --timer-property=AccuracySec=1s /usr/bin/systemctl start ssh >/dev/null
+      echo "recuperacao: religamento automatico do ssh armado para 180 s"
+    fi
+    if [ "$1" = apache2 ] && [ "$2" = restart ]; then apachectl -k graceful; else systemctl "$2" "$1" || true; fi
+    sleep 2
+    echo "ativo=$(systemctl is-active "$1" 2>/dev/null || true)"; echo "saude=$(saude "$1")" ;;
+  logs)
+    [ $# -eq 2 ] && [[ "$2" =~ ^[0-9]{1,3}$ ]] || exit 2; unidade "$1"
+    journalctl -u "$1" -n "$2" --no-pager -o short-iso ;;
+  fila)
+    [ $# -eq 0 ] || exit 2
+    echo "mensagens=$(postqueue -j 2>/dev/null | wc -l)"; postqueue -p 2>/dev/null | tail -1 ;;
+  cfg-ler)
+    [ $# -eq 1 ] || exit 2; param "$1"; echo "valor=$(ler "$1")" ;;
+  cfg-aplicar)
+    [ $# -eq 2 ] && [[ "$2" =~ ^[0-9]{1,9}$ ]] || exit 2; param "$1"
+    if [ "$2" -lt "$MIN" ] || [ "$2" -gt "$MAX" ]; then echo "ERRO faixa permitida $MIN-$MAX"; exit 3; fi
+    rm -f "$BASE/backup/$1.anterior"; if [ -f "$ARQ" ]; then cp -a "$ARQ" "$BASE/backup/$1.anterior"; fi
+    escrever "$1" "$2"
+    if ! out=$(validar "$1" 2>&1); then restaurar "$1"; echo "$out" | tail -3; echo "ERRO etapa=validacao rollback=feito"; exit 3; fi
+    recarregar "$UN" || true; sleep 2
+    if systemctl is-active -q "$UN" && [ "$(saude "$UN")" = ok ] && [ "$(ler "$1")" = "$2" ]; then echo "OK valor=$2"; exit 0; fi
+    restaurar "$1"; recarregar "$UN" || systemctl restart "$UN" || true
+    echo "ERRO etapa=confirmacao rollback=feito"; exit 4 ;;
+  *) echo "ERRO subcomando"; exit 2 ;;
+esac

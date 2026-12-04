@@ -246,3 +246,20 @@ class Servidor(models.Model):
 
     def __str__(self):
         return f'{self.nome} ({self.endereco})'
+
+
+# ---------------- N2: configuracoes basicas da base (versoes) ----------------
+class ConfigVersao(models.Model):
+    SITUACOES = [('aplicada', 'Aplicada'), ('recusada', 'Recusada na validação'), ('falha', 'Falha (anterior restaurada)'),
+                 ('desconhecida', 'Resultado desconhecido')]
+    parametro = models.CharField(max_length=40, db_index=True)
+    valor = models.BigIntegerField()
+    anterior = models.BigIntegerField(null=True, blank=True)
+    situacao = models.CharField(max_length=15, choices=SITUACOES)
+    motivo = models.CharField(max_length=300, blank=True)
+    origem = models.CharField(max_length=60, default='alterar')
+    usuario = models.ForeignKey(_settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT)
+    criada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-criada']

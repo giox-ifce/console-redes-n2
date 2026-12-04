@@ -1,0 +1,34 @@
+### 2026-12-04T14:03:02-03:00 | commit a0759f6 | Base 5.1-5.3 e T-BASE
+
+== estado inicial: {'apache2': 'ativo/ok/ssh', 'vsftpd': 'ativo/ok/ssh', 'postfix': 'ativo/ok/ssh', 'dovecot': 'ativo/ok/ssh', 'ssh': 'ativo/ok/local'}
+== fila postfix: {'mensagens': 0, 'resumo': 'Mail queue is empty'}
+
+[5.1-5.3 configuracoes validadas]
+  vsftpd_max_clients: 0 -> 20 | aplicada | validado, recarregado e confirmado (canal ssh)
+  postfix_message_size_limit: 10240000 -> 20971520 | aplicada | validado, recarregado e confirmado (canal ssh)
+  dovecot_imap_conexoes: 10 -> 15 | aplicada | validado, recarregado e confirmado (canal ssh)
+  ssh_max_auth_tries: 6 -> 4 | aplicada | validado, recarregado e confirmado (canal local); nova conexão SSH confirmada
+  valor invalido recusado: Valor fora da faixa permitida (1 a 10 tentativas).
+  mesmo valor direto no script (segunda barreira): 3 ERRO faixa permitida 1-10
+  restauracao/alteracao vsftpd_max_clients: 20 -> 50 aplicada
+
+[ciclo de vida com verificacao posterior]
+  restart  vsftpd   -> concluida | canal ssh; estado após a operação: active; saúde da porta: ok.
+  stop     dovecot  -> concluida | canal ssh; estado após a operação: inactive; saúde da porta: falha.
+  start    dovecot  -> concluida | canal ssh; estado após a operação: active; saúde da porta: ok.
+  restart  postfix  -> concluida | canal ssh; estado após a operação: active; saúde da porta: ok.
+  restart  apache2  -> concluida | canal ssh; estado após a operação: active; saúde da porta: ok.  AH00558: apache2: Could not reliably determine
+
+[SSH: parar e religar pelo canal local, independente do SSH]
+  parar ssh -> concluida | canal local; estado após a operação: inactive; saúde da porta: falha. recuperacao: religamento automatico do ssh armado para 180 s Running timer as un
+  canal SSH durante a parada: indisponivel ( ErroConexao ) - o painel mostra estado desconhecido
+  estado do ssh pelo canal local: {'situacao': 'inativo', 'sub': 'dead', 'desde': 'Fri 2026-12-04 12:31:50 -03', 'saude': 'falha', 'religamento': 'active', 'canal': 'local'}
+  iniciar ssh pelo painel -> concluida | canal local; estado após a operação: active; saúde da porta: ok.
+  canal SSH restabelecido: ativo=active
+
+[T-BASE funcionalidades anteriores preservadas]
+  HTTP site.empresa.test: 200
+  FTP envio/recuperacao: tbase-1796403816.txt | sha256 igual: True
+  SMTP aceito: True
+  IMAP mensagem encontrada na caixa: True
+  SSH por chave (host verificado): ativo=active

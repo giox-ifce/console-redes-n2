@@ -179,3 +179,14 @@ SESSAO_INATIVIDADE_S = 15 * 60   # sem atividade do usuario (o polling em /api/ 
 SESSAO_ABSOLUTA_S = 8 * 3600     # desde o login
 LOGIN_MAX_FALHAS = 5             # por nome de usuario
 LOGIN_JANELA_S = 15 * 60
+
+# ---------------- N2: implantacao com HTTPS (Apache -> gunicorn) ----------------
+ALLOWED_HOSTS += ['console.empresa.test']
+STATIC_ROOT = '/var/www/console-n2/static'
+if os.environ.get('CONSOLE_HTTPS') == '1':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    CSRF_TRUSTED_ORIGINS = ['https://console.empresa.test', 'https://192.168.100.10']
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'same-origin'

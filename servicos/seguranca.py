@@ -31,6 +31,8 @@ def _login_ok(sender, request, user, **kwargs):
     agora = int(time.time())
     request.session['inicio'] = agora
     request.session['ultimo'] = agora
+    if not getattr(getattr(request, 'user', None), 'is_authenticated', False):
+        request.user = user
     registrar(request, 'sessao', 'login', 'sucesso')
 
 

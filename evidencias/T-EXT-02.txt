@@ -1,0 +1,7 @@
+### 2026-12-03T22:45:53-03:00 | commit 75b946e | T-EXT-02 falha controlada, revogacao e restauracao (reteste)
+
+[0] estado inicial | filial -> servidor pelo tunel: 0% packet loss
+[1] falha controlada: par anunciando a rede protegida 192.168.100.0/24 enviado direto ao executor -> codigo 3 | ERRO etapa=politica
+    configuracao valida preservada: True
+[2] revogacao da filial: concluida | filial -> servidor: 100% packet loss
+[3] restauracao da versao 1: concluida | filial -> servidor: 6667% packet loss

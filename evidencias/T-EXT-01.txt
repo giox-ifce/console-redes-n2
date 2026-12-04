@@ -1,0 +1,31 @@
+### 2026-12-03T21:33:40-03:00 | commit abc9712 | T-EXT-01 par 'filial' criado pelo console; trafego permitido e bloqueado entre redes
+--- servidor (Debian)
+interface: wg0
+  public key: 9Wp4TYgQYF6xfq4lSdwRuWNq6WDL43I1RjNb1KXiYBw=
+  listening port: 51820
+
+peer: qETGqGupBeXu123atg6aUR1YBRcH3yqLMz+z5B0hxhI=
+  endpoint: 192.168.100.20:45296
+  allowed ips: 10.10.10.2/32, 192.168.200.0/24
+  latest handshake: 27 seconds ago
+  transfer: 1.25 KiB received, 652 B sent
+  persistent keepalive: every 25 seconds
+--- [permitido] host Ubuntu (10.10.10.2) -> servidor pelo tunel
+3 packets transmitted, 3 received, 0% packet loss, time 4353ms
+rtt min/avg/max/mdev = 1.145/1.707/2.305/0.474 ms
+--- [permitido] host Ubuntu -> site da sede (172.16.10.10)
+<h1>Rede da sede (172.16.10.0/24)</h1>
+--- [permitido] rede da filial (192.168.200.10) -> rede da sede (172.16.10.10)
+[sudo: authenticate] Password: ****    
+3 packets transmitted, 3 received, 0% packet loss, time 2015ms
+rtt min/avg/max/mdev = 1.416/1.873/2.375/0.392 ms
+<h1>Rede da sede (172.16.10.0/24)</h1>
+--- [bloqueado] filial tenta a rede de administracao host-only (192.168.56.1) pelo tunel
+3 packets transmitted, 0 received, 100% packet loss, time 2096ms
+
+configuracao original do par restaurada
+Connection to 192.168.100.20 closed.
+--- registro do bloqueio no servidor
+2026-12-03T21:35:11-03:00 nobo kernel: vpn-bloqueado: IN=wg0 OUT=enp0s9 MAC= SRC=192.168.200.10 DST=192.168.56.1 LEN=84 TOS=0x00 PREC=0x00 TTL=62 ID=46008 DF PROTO=ICMP TYPE=8 CODE=0 ID=7783 SEQ=3 
+2026-12-03T21:35:10-03:00 nobo kernel: vpn-bloqueado: IN=wg0 OUT=enp0s9 MAC= SRC=192.168.200.10 DST=192.168.56.1 LEN=84 TOS=0x00 PREC=0x00 TTL=62 ID=45328 DF PROTO=ICMP TYPE=8 CODE=0 ID=7783 SEQ=2 
+2026-12-03T21:35:09-03:00 nobo kernel: vpn-bloqueado: IN=wg0 OUT=enp0s9 MAC= SRC=192.168.200.10 DST=192.168.56.1 LEN=84 TOS=0x00 PREC=0x00 TTL=62 ID=44719 DF PROTO=ICMP TYPE=8 CODE=0 ID=7783 SEQ=1 

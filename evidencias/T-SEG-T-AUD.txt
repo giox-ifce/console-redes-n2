@@ -1,0 +1,28 @@
+### 2026-12-04T12:42:22-03:00 | commit f899b90 | T-SEG e T-AUD (requisicoes reais ao backend, banco de producao)
+
+[leitor2 / leitor] criar registro DNS -> 403 | auditoria -> 403 | usuarios -> 403
+[aluno3 / operador sem escopo] criar registro DNS -> 403
+[aluno1 / operador com escopo] criar registro DNS (dados invalidos, chega a validacao) -> 302 | auditoria -> 200 usuarios visiveis: ['aluno1'] | usuarios -> 403 | alterar SSH -> 403
+[CSRF] POST sem token -> 403
+[limite de login] 6a tentativa do aluno2, agora com a senha correta -> 429 (429 = bloqueado por 15 min)
+[T-AUD] aluno1 saiu e entrou de novo -> 302 | auditoria -> 200
+
+--- trilha (mais recentes primeiro, sem senhas) ---
+15:42:25 aluno1   operador   auditoria consultar              sucesso   11384753 {'escopo': 'proprias', 'filtros': {}}
+15:42:25 aluno1   operador   sessao    login                  sucesso   492ab21d {}
+15:42:24 aluno1   operador   sessao    logout                 sucesso   3d822507 {}
+15:42:24 anonimo  anonimo    sessao    login                  recusado  4a1d749e {'usuario_informado': 'aluno2', 'motivo': 'limite de tentativas'}
+15:42:24 anonimo  anonimo    sessao    login                  falha     33ef990f {'usuario_informado': 'aluno2'}
+15:42:24 anonimo  anonimo    sessao    login                  falha     604b4d95 {'usuario_informado': 'aluno2'}
+15:42:24 anonimo  anonimo    sessao    login                  falha     f49100f0 {'usuario_informado': 'aluno2'}
+15:42:24 anonimo  anonimo    sessao    login                  falha     7fb7d57b {'usuario_informado': 'aluno2'}
+15:42:24 anonimo  anonimo    sessao    login                  falha     c0a1a3ac {'usuario_informado': 'aluno2'}
+15:42:23 anonimo  anonimo    sessao    login                  sucesso   2460f4ea {}
+15:42:23 aluno1   operador   acesso    ssh_alterar            negado    b31fbf4e {'metodo': 'POST', 'caminho': '/ssh/alterar/', 'motivo': 'perfil sem permissão'}
+15:42:23 aluno1   operador   acesso    usuarios               negado    1c0cb004 {'metodo': 'GET', 'caminho': '/usuarios/', 'motivo': 'perfil sem permissão'}
+15:42:23 aluno1   operador   dns       criar_registro         recusado  bf558ee8 {'motivo': 'Tipo vazio não é permitido na zona empresa.test.', 'entrada': {'zona': 'direta', 'nome': '', 'tipo': '', 'valor': '', 'prioridade': '', 'ttl': ''}}
+15:42:23 aluno1   operador   auditoria consultar              sucesso   8091036f {'escopo': 'proprias', 'filtros': {}}
+15:42:23 aluno1   operador   sessao    login                  sucesso   b397d754 {}
+15:42:23 aluno3   operador   acesso    dns_salvar             negado    2c5bc240 {'metodo': 'POST', 'caminho': '/dns/registro/salvar/', 'motivo': 'fora do escopo do servidor nobo'}
+
+alguma senha registrada? False
